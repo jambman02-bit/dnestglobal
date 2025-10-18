@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Client Dashboard - Notifications</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+  <style>
+    .dashboard-card {
+      background-color: #ffffff;
+      border-radius: 0.75rem;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+      width: 100%;
+    }
+    
+    .loader {
+      border-top-color: #3b82f6;
+    }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col font-sans antialiased w-full">
+  <div class="flex-1 p-4 sm:p-8 overflow-y-auto w-full">
+    <div class="dashboard-container p-4 sm:p-6 space-y-6 w-full max-w-full sm:max-w-4xl mx-auto">
+      <!-- Notifications Section -->
+      <div id="notifications-content" class="dashboard-card p-4 sm:p-6 w-full">
+        <h2 class="text-2xl font-bold mb-4 text-gray-800 flex items-center">
+          <i class="fas fa-bell mr-3 text-yellow-500"></i> Notifications
+        </h2>
+        
+        <div id="notificationsList" class="space-y-3 text-gray-700 w-full">
+          <p class="text-center text-gray-500" id="loadingNotifications">Loading notifications...</p>
+          <p class="text-center text-gray-500 hidden" id="noNotifications">No new notifications.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <div class="bg-white border-t border-gray-200 p-0 flex justify-around items-center text-gray-500 text-xl shadow-lg sticky bottom-0 z-20">
+    <a href="index.html" class="flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600">
+      <i class="fas fa-home"></i>
+      <span class="text-xs mt-1">Home</span>
+    </a>
+    <a href="payments.html" class="flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600">
+      <i class="fas fa-receipt"></i>
+      <span class="text-xs mt-1">Payments</span>
+    </a>
+    <a href="property.html" class="flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600">
+      <i class="fas fa-house"></i>
+      <span class="text-xs mt-1">property</span>
+    </a>
+    <a href="notifications.html" class="flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600 text-blue-600">
+      <i class="fas fa-bell"></i>
+      <span class="text-xs mt-1">Notifications</span>
+    </a>
+    <a href="profile.html" class="flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600">
+      <i class="fas fa-user"></i>
+      <span class="text-xs mt-1">Profile</span>
+    </a>
+  </div>
+
+  <script src="js/client.js"></script>
+  <script src="cordova.js"></script>
+  <script src="js/notifications.js"></script>
+</body>
+</html>

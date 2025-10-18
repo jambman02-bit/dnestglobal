@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dnest | Property Management System</title>
+
+    <meta name="description" content="Dnest offers a comprehensive property management system for landlords, tenants, clients, and agents. Streamline rent collection, maintenance, property listings, and more." />
+    <meta name="keywords" content="property management, real estate, Dnest, landlord, tenant, agent, client, rent, maintenance, property listings, home buying, hotel booking" />
+    <meta name="author" content="Dnest Team" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://dnestglobal.page.gd/img/breadcromb.jpg" />
+    <meta property="og:title" content="Dnest | Your All-in-One Property Management Solution" />
+    <meta property="og:description" content="Dnest offers a comprehensive property management system for landlords, tenants, clients, and agents. Streamline rent collection, maintenance, property listings, and more." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://dnestglobal.page.gd/img/breadcromb.jpg" />
+    <meta property="og:image" content="https://dnestglobal.page.gd/img/breadcromb.jpg" />
+    <meta property="og:site_name" content="Dnest" />
+    <meta property="og:locale" content="en_US" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@yourtwitterhandle" />
+    <meta name="twitter:creator" content="@yourtwitterhandle" />
+    <meta name="twitter:title" content="Dnest | Your All-in-One Property Management Solution" />
+    <meta name="twitter:description" content="Dnest offers a comprehensive property management system for landlords, tenants, clients, and agents. Streamline rent collection, maintenance, property listings, and more." />
+    <meta name="twitter:image" content="https://dnestglobal.page.gd/img/breadcromb.jpg" />
+    
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/framer-motion/dist/framer-motion.umd.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    
+    <style>
+        :root {
+            --primary: #3b82f6;
+            --primary-dark: #1d4ed8;
+            --secondary: #10b981;
+            --accent: #f59e0b;
+            --light: #f8fafc;
+            --dark: #1e293b;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        
+        .gradient-bg {
+         background-image: url('./img/breadcromb.jpg');
+         background-repeat: no-repeat;
+         background-position: center;
+         background-size: cover;
+        }
+        
+        .btn-primary {
+            background-color: var(--primary);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            background-color: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(59, 130, 246, 0.3);
+        }
+        
+        .feature-card {
+            transition: all 0.3s ease;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.1);
+        }
+        
+        .section-title {
+            position: relative;
+            display: inline-block;
+            margin-bottom: 2rem;
+        }
+        
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 0;
+            width: 60px;
+            height: 4px;
+            background-color: var(--primary);
+            border-radius: 2px;
+        }
+        
+        .nav-link {
+            position: relative;
+            transition: color 0.3s ease;
+        }
+        
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background-color: var(--primary);
+            transition: width 0.3s ease;
+        }
+        
+        .nav-link:hover::after {
+            width: 100%;
+        }
+        
+        .testimonial-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+        }
+        
+        .testimonial-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.1);
+        }
+        
+        .animate-float {
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+            100% { transform: translateY(0px); }
+        }
+        
+        .sticky-nav {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 1000;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+        
+        .fade-in {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.6s ease;
+        }
+        
+        .fade-in.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        .policy-section {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease;
+        }
+        
+        .policy-section.active {
+            max-height: 5000px;
+        }
+        
+        .policy-toggle {
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .policy-toggle:hover {
+            background-color: #f8fafc;
+        }
+        
+        .policy-content {
+            background-color: #f8fafc;
+            border-radius: 0 0 8px 8px;
+        }
+        
+        .policy-content h3 {
+            color: var(--primary);
+            margin-top: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .policy-content ul {
+            list-style-type: disc;
+            margin-left: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .policy-content ol {
+            list-style-type: decimal;
+            margin-left: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+        
+        .modal {
+            background: white;
+            border-radius: 12px;
+            max-width: 500px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        
+        .modal-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .modal-body {
+            padding: 1.5rem;
+        }
+        
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #6b7280;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: #374151;
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.5rem;
+            transition: border-color 0.2s;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        
+        .form-select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.5rem;
+            background-color: white;
+        }
+        
+        .form-textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.5rem;
+            resize: vertical;
+            min-height: 100px;
+        }
+        
+        .btn-submit {
+            width: 100%;
+            padding: 0.75rem;
+            background-color: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .btn-submit:hover {
+            background-color: #2563eb;
+        }
+        
+        .btn-submit:disabled {
+            background-color: #9ca3af;
+            cursor: not-allowed;
+        }
+        
+        .success-message {
+            background-color: #d1fae5;
+            border: 1px solid #a7f3d0;
+            color: #065f46;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .error-message {
+            background-color: #fee2e2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+    <!-- Navigation -->
+    <nav class="sticky-nav bg-white/90 py-4 shadow-sm">
+        <div class="container mx-auto px-4 flex justify-between items-center">
+            <div class="flex items-center">
+                <h1 class="text-2xl font-bold text-indigo-600">Dnest</h1>
+            </div>
+            
+            <div class="hidden md:flex space-x-8">
+                <a href="#about" class="nav-link text-gray-700 hover:text-indigo-600">About Us</a>
+                <a href="#features" class="nav-link text-gray-700 hover:text-indigo-600">Features</a>
+                <a href="#services" class="nav-link text-gray-700 hover:text-indigo-600">Services</a>
+                <a href="#how-it-works" class="nav-link text-gray-700 hover:text-indigo-600">How It Works</a>
+                <a href="#testimonials" class="nav-link text-gray-700 hover:text-indigo-600">Testimonials</a>
+                <a href="#policies" class="nav-link text-gray-700 hover:text-indigo-600">Policies</a>
+                <a href="#contact" class="nav-link text-gray-700 hover:text-indigo-600">Contact</a>
+            </div>
+            
+            <div class="flex items-center space-x-4">
+                <a href="login.html" class="text-gray-700 hover:text-indigo-600">Login</a>
+                <a href="register.html" class="btn-primary text-white px-6 py-2 rounded-lg font-medium">Get Started</a>
+            </div>
+            
+            <div class="md:hidden">
+                <button id="mobile-menu-button" class="text-gray-700 focus:outline-none">
+                    <i class="fas fa-bars text-xl"></i>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="md:hidden hidden bg-white py-4 px-4 shadow-lg">
+            <a href="#about" class="block py-2 text-gray-700 hover:text-indigo-600">About Us</a>
+            <a href="#features" class="block py-2 text-gray-700 hover:text-indigo-600">Features</a>
+            <a href="#services" class="block py-2 text-gray-700 hover:text-indigo-600">Services</a>
+            <a href="#how-it-works" class="block py-2 text-gray-700 hover:text-indigo-600">How It Works</a>
+            <a href="#testimonials" class="block py-2 text-gray-700 hover:text-indigo-600">Testimonials</a>
+            <a href="#policies" class="block py-2 text-gray-700 hover:text-indigo-600">Policies</a>
+            <a href="#contact" class="block py-2 text-gray-700 hover:text-indigo-600">Contact</a>
+            <div class="pt-4 border-t border-gray-200 mt-4">
+                <a href="#" class="block py-2 text-gray-700 hover:text-indigo-600">Login</a>
+                <a href="#" class="btn-primary text-white px-6 py-2 rounded-lg font-medium inline-block mt-2">Get Started</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="gradient-bg text-white py-20 md:py-32">
+        <div class="container mx-auto px-4 flex flex-col md:flex-row items-center">
+            <div class="md:w-1/2 mb-10 md:mb-0 fade-in">
+                <h1 class="text-4xl md:text-5xl font-bold mb-6">Simplify Property Management with Dnest</h1>
+                <p class="text-xl mb-8 text-blue-100">All-in-one platform for landlords, tenants, agents, and clients. Streamline rent collection, maintenance, property listings, and more.</p>
+                <div class="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4">
+                    <a href="register.html" class="bg-white text-indigo-600 px-8 py-3 rounded-lg font-medium text-center hover:bg-gray-100 transition duration-300">Get Started</a>
+                    <a href="login.html" class="border border-white text-white px-8 py-3 rounded-lg font-medium text-center hover:bg-white/10 transition duration-300">login</a>
+                </div>
+            </div>
+            
+        </div>
+    </section>
+
+    <!-- About Us Section -->
+    <section id="about" class="py-20 bg-white">
+        <div class="container mx-auto px-4">
+            <h2 class="text-3xl font-bold text-center mb-4 section-title">About Dnest Properties</h2>
+            <p class="text-xl text-gray-600 text-center max-w-3xl mx-auto mb-16">Your trusted partner in real estate since 2025</p>
+            
+            <div class="max-w-4xl mx-auto">
+                <div class="bg-gray-50 p-8 rounded-xl mb-12 fade-in">
+                    <p class="text-lg text-gray-700 mb-6">D'nest Properties is a full‑service real estate company specializing in residential and commercial property sales and rentals. Established in 2025, we operate in Nigeria, offering clients quality homes, commercial spaces, and investment properties that match their lifestyles, needs, and budgets.</p>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mt-10">
+                        <div class="text-center">
+                            <div class="w-16 h-16 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <i class="fas fa-home text-indigo-600 text-2xl"></i>
+                            </div>
+                            <h3 class="text-xl font-bold mb-3">Sales</h3>
+                            <p class="text-gray-600">We help clients purchase homes, plots, and commercial buildings. From first‑time buyers to investors, we guide clients through the entire process.</p>
+                        </div>
+                        
+                        <div class="text-center">
+                            <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <i class="fas fa-key text-green-600 text-2xl"></i>
+                            </div>
+                            <h3 class="text-xl font-bold mb-3">Rentals & Leasing</h3>
+                            <p class="text-gray-600">Whether you're looking for short‑ or long‑term lease, we provide listings that are well‑maintained, secure, and fairly priced.</p>
+                        </div>
+                        
+                        <div class="text-center">
+                            <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <i class="fas fa-tools text-blue-600 text-2xl"></i>
+                            </div>
+                            <h3 class="text-xl font-bold mb-3">Property Management</h3>
+                            <p class="text-gray-600">We offer maintenance, tenant screening, rent collection, and asset management services to ensure properties retain or increase their value.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-12">
+                    <div class="fade-in">
+                        <h3 class="text-2xl font-bold mb-4 text-indigo-700">Our Mission</h3>
+                        <p class="text-gray-700 mb-6">To make real estate transactions transparent, seamless, and rewarding. We believe in integrity, professionalism, and delivering value — both for those renting and those buying.</p>
+                        
+                        <h3 class="text-2xl font-bold mb-4 text-indigo-700">Our Vision</h3>
+                        <p class="text-gray-700">To be the real estate company of choice in Nigeria, known for high standards, customer‑centric service, and a portfolio of properties that reflect comfort, quality, and investment potential.</p>
+                    </div>
+                    
+                    <div class="fade-in">
+                        <h3 class="text-2xl font-bold mb-4 text-indigo-700">Core Values</h3>
+                        <div class="space-y-4">
+                            <div class="flex items-start">
+                                <div class="bg-indigo-100 p-2 rounded-lg mr-4">
+                                    <i class="fas fa-shield-alt text-indigo-600"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-gray-800">Trustworthiness</h4>
+                                    <p class="text-gray-600">Ensuring proper documentation, clear contracts, and fair dealings.</p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-start">
+                                <div class="bg-indigo-100 p-2 rounded-lg mr-4">
+                                    <i class="fas fa-users text-indigo-600"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-gray-800">Customer Focus</h4>
+                                    <p class="text-gray-600">Listening to what clients need, providing personalized service.</p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-start">
+                                <div class="bg-indigo-100 p-2 rounded-lg mr-4">
+                                    <i class="fas fa-award text-indigo-600"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-gray-800">Quality</h4>
+                                    <p class="text-gray-600">Only listing properties that meet safety, maintenance, and legal standards.</p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-start">
+                                <div class="bg-indigo-100 p-2 rounded-lg mr-4">
+                                    <i class="fas fa-eye text-indigo-600"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-gray-800">Transparency</h4>
+                                    <p class="text-gray-600">Clear pricing, legal guidance, and open communication.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-12 bg-indigo-50 p-8 rounded-xl fade-in">
+                    <h3 class="text-2xl font-bold mb-4 text-center text-indigo-700">Why Choose Us</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <ul class="space-y-3">
+                            <li class="flex items-start">
+                                <i class="fas fa-check text-green-500 mt-1 mr-3"></i>
+                                <span class="text-gray-700">Wide range of properties: from affordable to luxury, residential to commercial.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-check text-green-500 mt-1 mr-3"></i>
+                                <span class="text-gray-700">Expert team: local knowledge, legal expertise, and hands‑on support.</span>
+                            </li>
+                        </ul>
+                        <ul class="space-y-3">
+                            <li class="flex items-start">
+                                <i class="fas fa-check text-green-500 mt-1 mr-3"></i>
+                                <span class="text-gray-700">Flexible options: different lease terms, payment plans, investment packages.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-check text-green-500 mt-1 mr-3"></i>
+                                <span class="text-gray-700">Commitment to satisfaction: we aim not just to close transactions, but to build long‑term relationships.</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="py-20 bg-white">
+        <div class="container mx-auto px-4">
+            <h2 class="text-3xl font-bold text-center mb-4 section-title">Powerful Features</h2>
+            <p class="text-xl text-gray-600 text-center max-w-3xl mx-auto mb-16">Everything you need to manage properties efficiently in one platform</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- Feature 1 -->
+                <div class="feature-card bg-white p-6 rounded-xl shadow-md border border-gray-100 fade-in">
+                    <div class="w-14 h-14 bg-indigo-100 rounded-lg flex items-center justify-center mb-4">
+                        <i class="fas fa-home text-indigo-600 text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3">Property Listings</h3>
+                    <p class="text-gray-600">Showcase your properties with high-quality photos, virtual tours, and detailed descriptions.</p>
+                </div>
+                
+                <!-- Feature 2 -->
+                <div class="feature-card bg-white p-6 rounded-xl shadow-md border border-gray-100 fade-in">
+                    <div class="w-14 h-14 bg-green-100 rounded-lg flex items-center justify-center mb-4">
+                        <i class="fas fa-money-bill-wave text-green-600 text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3">Rent Collection</h3>
+                    <p class="text-gray-600">Automate rent collection with multiple payment options and timely reminders.</p>
+                </div>
+                
+                <!-- Feature 3 -->
+                <div class="feature-card bg-white p-6 rounded-xl shadow-md border border-gray-100 fade-in">
+                    <div class="w-14 h-14 bg-yellow-100 rounded-lg flex items-center justify-center mb-4">
+                        <i class="fas fa-tools text-yellow-600 text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3">Maintenance Management</h3>
+                    <p class="text-gray-600">Streamline maintenance requests and track progress with our intuitive system.</p>
+                </div>
+                
+                <!-- Feature 4 -->
+                <div class="feature-card bg-white p-6 rounded-xl shadow-md border border-gray-100 fade-in">
+                    <div class="w-14 h-14 bg-blue-100 rounded-lg flex items-center justify-center mb-4">
+                        <i class="fas fa-file-contract text-blue-600 text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3">Digital Leases</h3>
+                    <p class="text-gray-600">Create, sign, and manage leases digitally with our secure e-signature feature.</p>
+                </div>
+                
+                <!-- Feature 5 -->
+                <div class="feature-card bg-white p-6 rounded-xl shadow-md border border-gray-100 fade-in">
+                    <div class="w-14 h-14 bg-purple-100 rounded-lg flex items-center justify-center mb-4">
+                        <i class="fas fa-chart-line text-purple-600 text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3">Financial Reporting</h3>
+                    <p class="text-gray-600">Generate detailed financial reports and track your property performance.</p>
+                </div>
+                
+                <!-- Feature 6 -->
+                <div class="feature-card bg-white p-6 rounded-xl shadow-md border border-gray-100 fade-in">
+                    <div class="w-14 h-14 bg-red-100 rounded-lg flex items-center justify-center mb-4">
+                        <i class="fas fa-mobile-alt text-red-600 text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3">Mobile App</h3>
+                    <p class="text-gray-600">Manage your properties on the go with our iOS and Android applications.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Services Section -->
+    <section id="services" class="py-20 bg-gray-50">
+        <div class="container mx-auto px-4">
+            <h2 class="text-3xl font-bold text-center mb-4 section-title">Our Services</h2>
+            <p class="text-xl text-gray-600 text-center max-w-3xl mx-auto mb-16">Comprehensive property solutions for all your needs</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- Property Sales -->
+                <div class="feature-card bg-white p-6 rounded-xl shadow-md border border-gray-100 fade-in">
+                    <div class="w-14 h-14 bg-indigo-100 rounded-lg flex items-center justify-center mb-4">
+                        <i class="fas fa-home text-indigo-600 text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3">Property Sales</h3>
+                    <p class="text-gray-600 mb-4">Find your dream home or investment property with our extensive listings and expert guidance.</p>
+                    <button class="text-indigo-600 font-medium hover:text-indigo-800 transition">Learn More →</button>
+                </div>
+                
+                <!-- Rentals & Leasing -->
+                <div class="feature-card bg-white p-6 rounded-xl shadow-md border border-gray-100 fade-in">
+                    <div class="w-14 h-14 bg-green-100 rounded-lg flex items-center justify-center mb-4">
+                        <i class="fas fa-key text-green-600 text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3">Rentals & Leasing</h3>
+                    <p class="text-gray-600 mb-4">Discover rental properties that match your lifestyle, budget, and location preferences.</p>
+                    <button class="text-indigo-600 font-medium hover:text-indigo-800 transition">Learn More →</button>
+                </div>
+                
+                <!-- Cleaning Services -->
+                <div class="feature-card bg-white p-6 rounded-xl shadow-md border border-gray-100 fade-in">
+                    <div class="w-14 h-14 bg-blue-100 rounded-lg flex items-center justify-center mb-4">
+                        <i class="fas fa-broom text-blue-600 text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3">Professional Cleaning</h3>
+                    <p class="text-gray-600 mb-4">Professional cleaning services for homes, hotels, and offices. Book our expert team for a spotless environment.</p>
+                    <button id="openCleaningModal" class="text-indigo-600 font-medium hover:text-indigo-800 transition">Book Cleaning Service →</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact" class="py-20 bg-white">
+        <div class="container mx-auto px-4">
+            <h2 class="text-3xl font-bold text-center mb-4 section-title">Contact Us</h2>
+            <p class="text-xl text-gray-600 text-center max-w-3xl mx-auto mb-16">Get in touch with our team for any inquiries or support</p>
+            
+            <div class="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-12">
+                <div class="fade-in">
+                    <h3 class="text-2xl font-bold mb-6 text-indigo-700">Get In Touch</h3>
+                    <div class="space-y-6">
+                        <div class="flex items-start">
+                            <div class="bg-indigo-100 p-3 rounded-lg mr-4">
+                                <i class="fas fa-map-marker-alt text-indigo-600"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-gray-800">Address</h4>
+                                <p class="text-gray-600">22 Bassey Edim Street, Calabash</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-start">
+                            <div class="bg-indigo-100 p-3 rounded-lg mr-4">
+                                <i class="fas fa-phone-alt text-indigo-600"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-gray-800">Phone</h4>
+                                <p class="text-gray-600">08082206226</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-start">
+                            <div class="bg-indigo-100 p-3 rounded-lg mr-4">
+                                <i class="fas fa-envelope text-indigo-600"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-gray-800">Email</h4>
+                                <p class="text-gray-600">Dnestcandy@gmail.com</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-8">
+                        <h4 class="font-bold text-gray-800 mb-4">Business Hours</h4>
+                        <ul class="space-y-2 text-gray-600">
+                            <li class="flex justify-between">
+                                <span>Monday - Friday</span>
+                                <span>9:00 AM - 6:00 PM</span>
+                            </li>
+                            <li class="flex justify-between">
+                                <span>Saturday</span>
+                                <span>10:00 AM - 4:00 PM</span>
+                            </li>
+                            <li class="flex justify-between">
+                                <span>Sunday</span>
+                                <span>Closed</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="fade-in">
+                    <h3 class="text-2xl font-bold mb-6 text-indigo-700">Send Us a Message</h3>
+                    <form class="space-y-4">
+                        <div>
+                            <label for="name" class="block text-gray-700 mb-2">Full Name</label>
+                            <input type="text" id="name" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Your Name">
+                        </div>
+                        
+                        <div>
+                            <label for="email" class="block text-gray-700 mb-2">Email Address</label>
+                            <input type="email" id="email" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Your Email">
+                        </div>
+                        
+                        <div>
+                            <label for="subject" class="block text-gray-700 mb-2">Subject</label>
+                            <input type="text" id="subject" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Subject">
+                        </div>
+                        
+                        <div>
+                            <label for="message" class="block text-gray-700 mb-2">Message</label>
+                            <textarea id="message" rows="5" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Your Message"></textarea>
+                        </div>
+                        
+                        <button type="submit" class="btn-primary text-white px-6 py-3 rounded-lg font-medium w-full">Send Message</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Policies Section -->
+    <section id="policies" class="py-20 bg-gray-50">
+        <div class="container mx-auto px-4">
+            <h2 class="text-3xl font-bold text-center mb-4 section-title">Our Policies</h2>
+            <p class="text-xl text-gray-600 text-center max-w-3xl mx-auto mb-16">Transparent policies to ensure the best experience for all our users</p>
+            
+            <div class="max-w-4xl mx-auto">
+                <!-- Terms of Service -->
+                <div class="mb-8">
+                    <div class="policy-toggle bg-white p-6 rounded-lg shadow-md border border-gray-200 flex justify-between items-center" data-target="terms">
+                        <h3 class="text-xl font-bold text-gray-800">Terms of Service</h3>
+                        <i class="fas fa-chevron-down text-gray-500 transition-transform duration-300"></i>
+                    </div>
+                    <div id="terms" class="policy-section policy-content p-6">
+                        <p class="mb-4"><strong>Last Updated: January 15, 2025</strong></p>
+                        
+                        <h3>1. Acceptance of Terms</h3>
+                        <p>By accessing and using Dnest's property management platform, you accept and agree to be bound by the terms and provision of this agreement.</p>
+                        
+                        <h3>2. Use License</h3>
+                        <p>Permission is granted to temporarily use Dnest's services for personal or commercial property management purposes. This is the grant of a license, not a transfer of title.</p>
+                        
+                        <h3>3. Account Registration</h3>
+                        <p>You must register for an account to access certain features. You agree to provide accurate information and keep your account secure.</p>
+                        
+                        <h3>4. User Responsibilities</h3>
+                        <ul>
+                            <li>Maintain the confidentiality of your account credentials</li>
+                            <li>Provide accurate property and tenant information</li>
+                            <li>Comply with all applicable local, state, and federal laws</li>
+                            <li>Not use the service for any illegal or unauthorized purpose</li>
+                        </ul>
+                        
+                        <h3>5. Payment Terms</h3>
+                        <p>Subscription fees are billed in advance on a monthly or annual basis. All fees are non-refundable except as required by law or as otherwise stated.</p>
+                        
+                        <h3>6. Termination</h3>
+                        <p>We may terminate or suspend access to our service immediately, without prior notice, for conduct that we believe violates these Terms.</p>
+                        
+                        <h3>7. Changes to Terms</h3>
+                        <p>We reserve the right to modify these terms at any time. We will provide notice of material changes to the terms.</p>
+                    </div>
+                </div>
+                
+                <!-- Privacy Policy -->
+                <div class="mb-8">
+                    <div class="policy-toggle bg-white p-6 rounded-lg shadow-md border border-gray-200 flex justify-between items-center" data-target="privacy">
+                        <h3 class="text-xl font-bold text-gray-800">Privacy Policy</h3>
+                        <i class="fas fa-chevron-down text-gray-500 transition-transform duration-300"></i>
+                    </div>
+                    <div id="privacy" class="policy-section policy-content p-6">
+                        <p class="mb-4"><strong>Last Updated: January 15, 2025</strong></p>
+                        
+                        <h3>1. Information We Collect</h3>
+                        <p>We collect information you provide directly to us, including:</p>
+                        <ul>
+                            <li>Account information (name, email, phone number)</li>
+                            <li>Property details and tenant information</li>
+                            <li>Payment information</li>
+                            <li>Communications with our support team</li>
+                        </ul>
+                        
+                        <h3>2. How We Use Your Information</h3>
+                        <p>We use the information we collect to:</p>
+                        <ul>
+                            <li>Provide, maintain, and improve our services</li>
+                            <li>Process transactions and send related information</li>
+                            <li>Send technical notices, updates, and support messages</li>
+                            <li>Respond to your comments and questions</li>
+                        </ul>
+                        
+                        <h3>3. Information Sharing</h3>
+                        <p>We do not sell, trade, or rent your personal identification information to others. We may share generic aggregated demographic information not linked to any personal identification information.</p>
+                        
+                        <h3>4. Data Security</h3>
+                        <p>We implement appropriate security measures to protect against unauthorized access, alteration, disclosure, or destruction of your personal information.</p>
+                        
+                        <h3>5. Your Rights</h3>
+                        <p>You have the right to access, correct, or delete your personal data. You can also object to our processing of your personal data.</p>
+                        
+                        <h3>6. Cookies</h3>
+                        <p>We use cookies and similar tracking technologies to track activity on our service and hold certain information.</p>
+                        
+                        <h3>7. Changes to This Policy</h3>
+                        <p>We may update our Privacy Policy from time to time. We will notify you of any changes by posting the new Privacy Policy on this page.</p>
+                    </div>
+                </div>
+                
+                <!-- Refund Policy -->
+                <div class="mb-8">
+                    <div class="policy-toggle bg-white p-6 rounded-lg shadow-md border border-gray-200 flex justify-between items-center" data-target="refund">
+                        <h3 class="text-xl font-bold text-gray-800">Refund Policy</h3>
+                        <i class="fas fa-chevron-down text-gray-500 transition-transform duration-300"></i>
+                    </div>
+                    <div id="refund" class="policy-section policy-content p-6">
+                        <p class="mb-4"><strong>Last Updated: January 15, 2025</strong></p>
+                        
+                        <h3>1. Subscription Refunds</h3>
+                        <p>Monthly and annual subscription fees are generally non-refundable. However, we may consider refund requests on a case-by-case basis and grant them at our sole discretion.</p>
+                        
+                        <h3>2. Free Trial</h3>
+                        <p>Dnest offers a 14-day free trial for new users. No payment is required during the trial period, and you may cancel at any time before the trial ends to avoid charges.</p>
+                        
+                        <h3>3. Cancellation</h3>
+                        <p>You can cancel your subscription at any time. Upon cancellation, you will continue to have access to your account until the end of your current billing period.</p>
+                        
+                        <h3>4. Service Issues</h3>
+                        <p>If you experience technical issues that prevent you from using our service, please contact our support team. We will work to resolve the issue promptly. If we are unable to resolve the issue, you may be eligible for a refund.</p>
+                        
+                        <h3>5. How to Request a Refund</h3>
+                        <p>To request a refund, please contact our customer support team at <a href="mailto:support@dnest.com" class="text-indigo-600 hover:underline">support@dnest.com</a> or call us at <strong>08082206226</strong> with your account details and the reason for your refund request.</p>
+                        
+                        <h3>6. Processing Time</h3>
+                        <p>Refunds, when approved, will be processed within 7-10 business days and credited to the original method of payment.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="py-20 gradient-bg text-white">
+        <div class="container mx-auto px-4 text-center">
+            <h2 class="text-3xl md:text-4xl font-bold mb-6">Ready to Transform Your Property Management?</h2>
+            <p class="text-xl mb-8 max-w-2xl mx-auto">Join thousands of property managers and landlords who are already using Dnest to simplify their operations.</p>
+            <a href="#" class="bg-white text-indigo-600 px-8 py-3 rounded-lg font-medium text-center inline-block hover:bg-gray-100 transition duration-300">Start Your Free Trial</a>
+            <p class="mt-4 text-blue-100">No credit card required • 14-day free trial</p>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white py-12">
+        <div class="container mx-auto px-4">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <div>
+                    <h3 class="text-xl font-bold mb-4">Dnest</h3>
+                    <p class="text-gray-400">Simplifying property management for landlords, tenants, and agents.</p>
+                    <div class="mt-4">
+                        <p class="text-gray-400"><i class="fas fa-map-marker-alt mr-2"></i> 22 Bassey Edim Street, Calabash</p>
+                        <p class="text-gray-400 mt-2"><i class="fas fa-phone-alt mr-2"></i> 08082206226</p>
+                        <p class="text-gray-400 mt-2"><i class="fas fa-envelope mr-2"></i> Dnestcandy@gmail.com</p>
+                    </div>
+                </div>
+                
+                <div>
+                    <h4 class="font-bold mb-4">Product</h4>
+                    <ul class="space-y-2">
+                        <li><a href="#features" class="text-gray-400 hover:text-white transition">Features</a></li>
+                        <li><a href="#services" class="text-gray-400 hover:text-white transition">Services</a></li>
+                        <li><a href="#policies" class="text-gray-400 hover:text-white transition">Policies</a></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h4 class="font-bold mb-4">Company</h4>
+                    <ul class="space-y-2">
+                        <li><a href="#about" class="text-gray-400 hover:text-white transition">About Us</a></li>
+                        <li><a href="#contact" class="text-gray-400 hover:text-white transition">Contact</a></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h4 class="font-bold mb-4">Connect</h4>
+                    <div class="flex space-x-4">
+                        <a href="#" class="text-gray-400 hover:text-white transition"><i class="fab fa-facebook-f"></i></a>
+                        <a href="#" class="text-gray-400 hover:text-white transition"><i class="fab fa-twitter"></i></a>
+                        <a href="#" class="text-gray-400 hover:text-white transition"><i class="fab fa-linkedin-in"></i></a>
+                        <a href="#" class="text-gray-400 hover:text-white transition"><i class="fab fa-instagram"></i></a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="border-t border-gray-700 mt-8 pt-8 text-center text-gray-400">
+                <p>&copy; 2025 Dnest. All rights reserved. | Developed by <span class="text-indigo-400">codekingDev++</span></p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Cleaning Service Modal -->
+    <div id="cleaningModal" class="modal-overlay hidden">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="text-xl font-bold text-gray-800">Book Cleaning Service</h3>
+                <button id="closeCleaningModal" class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="cleaningFormMessage" class="hidden"></div>
+                <form id="cleaningForm">
+                    <div class="form-group">
+                        <label for="fullName" class="form-label">Full Name</label>
+                        <input type="text" id="fullName" class="form-input" placeholder="Enter your full name" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="phoneNumber" class="form-label">Telephone Number</label>
+                        <input type="tel" id="phoneNumber" class="form-input" placeholder="Enter your phone number" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="emailAddress" class="form-label">Email Address</label>
+                        <input type="email" id="emailAddress" class="form-input" placeholder="Enter your email address" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="houseAddress" class="form-label">House Address</label>
+                        <input type="text" id="houseAddress" class="form-input" placeholder="Enter your complete house address" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="streetName" class="form-label">Street Name</label>
+                        <input type="text" id="streetName" class="form-input" placeholder="Enter street name" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="propertyType" class="form-label">Property Type</label>
+                        <select id="propertyType" class="form-select" required>
+                            <option value="">Select property type</option>
+                            <option value="apartment">Apartment</option>
+                            <option value="house">House</option>
+                            <option value="hotel">Hotel</option>
+                            <option value="office">Office</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="propertySize" class="form-label">Property Size / Rooms</label>
+                        <select id="propertySize" class="form-select" required>
+                            <option value="">Select property size</option>
+                            <option value="studio">Studio (1 room)</option>
+                            <option value="1-bedroom">1 Bedroom</option>
+                            <option value="2-bedroom">2 Bedrooms</option>
+                            <option value="3-bedroom">3 Bedrooms</option>
+                            <option value="4-bedroom">4+ Bedrooms</option>
+                            <option value="large-house">Large House (5+ rooms)</option>
+                            <option value="commercial">Commercial Space</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="cleaningType" class="form-label">Cleaning Type</label>
+                        <select id="cleaningType" class="form-select" required>
+                            <option value="">Select cleaning type</option>
+                            <option value="regular">Regular Cleaning</option>
+                            <option value="deep">Deep Cleaning</option>
+                            <option value="move-in">Move-In/Move-Out Cleaning</option>
+                            <option value="post-construction">Post-Construction Cleaning</option>
+                            <option value="commercial">Commercial Cleaning</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="preferredDate" class="form-label">Preferred Date</label>
+                        <input type="date" id="preferredDate" class="form-input" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="preferredTime" class="form-label">Preferred Time</label>
+                        <select id="preferredTime" class="form-select" required>
+                            <option value="">Select preferred time</option>
+                            <option value="morning">Morning (8 AM - 12 PM)</option>
+                            <option value="afternoon">Afternoon (12 PM - 4 PM)</option>
+                            <option value="evening">Evening (4 PM - 7 PM)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="additionalInfo" class="form-label">Additional Information</label>
+                        <textarea id="additionalInfo" class="form-textarea" placeholder="Any special requirements or additional information..."></textarea>
+                    </div>
+                    
+                    <button type="submit" id="submitCleaningForm" class="btn-submit">
+                        <span id="submitButtonText">Submit Cleaning Request</span>
+                        <span id="submitButtonLoading" class="hidden">Submitting...</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyAXsq9svDEd56Ce5noPtIMDueLnyW6Zkxw",
+            authDomain: "dnest-realestate.firebaseapp.com",
+            databaseURL: "https://dnest-realestate-default-rtdb.firebaseio.com",
+            projectId: "dnest-realestate",
+            storageBucket: "dnest-realestate.appspot.com",
+            messagingSenderId: "10019341610",
+            appId: "1:10019341610:web:3bb8ea2af06351db7b4a53"
+        };
+
+        // Initialize Firebase
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
+        const database = firebase.database();
+
+        // Mobile menu toggle
+        document.getElementById('mobile-menu-button').addEventListener('click', function() {
+            const menu = document.getElementById('mobile-menu');
+            menu.classList.toggle('hidden');
+        });
+        
+        // Scroll animations
+        document.addEventListener('DOMContentLoaded', function() {
+            const fadeElements = document.querySelectorAll('.fade-in');
+            
+            const fadeInOnScroll = function() {
+                fadeElements.forEach(element => {
+                    const elementTop = element.getBoundingClientRect().top;
+                    const elementVisible = 150;
+                    
+                    if (elementTop < window.innerHeight - elementVisible) {
+                        element.classList.add('visible');
+                    }
+                });
+            };
+            
+            // Initial check
+            fadeInOnScroll();
+            
+            // Check on scroll
+            window.addEventListener('scroll', fadeInOnScroll);
+        });
+        
+        // Sticky nav background
+        window.addEventListener('scroll', function() {
+            const nav = document.querySelector('.sticky-nav');
+            if (window.scrollY > 50) {
+                nav.classList.add('bg-white', 'shadow-md');
+                nav.classList.remove('bg-white/90');
+            } else {
+                nav.classList.remove('bg-white', 'shadow-md');
+                nav.classList.add('bg-white/90');
+            }
+        });
+        
+        // Policy accordion functionality
+        document.querySelectorAll('.policy-toggle').forEach(toggle => {
+            toggle.addEventListener('click', function() {
+                const targetId = this.getAttribute('data-target');
+                const targetSection = document.getElementById(targetId);
+                const icon = this.querySelector('i');
+                
+                // Toggle active class on the policy section
+                targetSection.classList.toggle('active');
+                
+                // Rotate the chevron icon
+                icon.classList.toggle('fa-chevron-down');
+                icon.classList.toggle('fa-chevron-up');
+                
+                // Close other policy sections
+                document.querySelectorAll('.policy-section').forEach(section => {
+                    if (section.id !== targetId && section.classList.contains('active')) {
+                        section.classList.remove('active');
+                        const otherIcon = section.previousElementSibling.querySelector('i');
+                        otherIcon.classList.remove('fa-chevron-up');
+                        otherIcon.classList.add('fa-chevron-down');
+                    }
+                });
+            });
+        });
+
+        // Cleaning Service Modal Functionality
+        const cleaningModal = document.getElementById('cleaningModal');
+        const openCleaningModalBtn = document.getElementById('openCleaningModal');
+        const closeCleaningModalBtn = document.getElementById('closeCleaningModal');
+        const cleaningForm = document.getElementById('cleaningForm');
+        const cleaningFormMessage = document.getElementById('cleaningFormMessage');
+        const submitButtonText = document.getElementById('submitButtonText');
+        const submitButtonLoading = document.getElementById('submitButtonLoading');
+
+        // Open cleaning modal
+        openCleaningModalBtn.addEventListener('click', function() {
+            cleaningModal.classList.remove('hidden');
+        });
+
+        // Close cleaning modal
+        closeCleaningModalBtn.addEventListener('click', function() {
+            cleaningModal.classList.add('hidden');
+            resetCleaningForm();
+        });
+
+        // Close modal when clicking outside
+        cleaningModal.addEventListener('click', function(e) {
+            if (e.target === cleaningModal) {
+                cleaningModal.classList.add('hidden');
+                resetCleaningForm();
+            }
+        });
+
+        // Reset cleaning form
+        function resetCleaningForm() {
+            cleaningForm.reset();
+            cleaningFormMessage.classList.add('hidden');
+            cleaningFormMessage.textContent = '';
+        }
+
+        // Submit cleaning form
+        cleaningForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Show loading state
+            submitButtonText.classList.add('hidden');
+            submitButtonLoading.classList.remove('hidden');
+            
+            // Get form data
+            const formData = {
+                fullName: document.getElementById('fullName').value,
+                phoneNumber: document.getElementById('phoneNumber').value,
+                emailAddress: document.getElementById('emailAddress').value,
+                houseAddress: document.getElementById('houseAddress').value,
+                streetName: document.getElementById('streetName').value,
+                propertyType: document.getElementById('propertyType').value,
+                propertySize: document.getElementById('propertySize').value,
+                cleaningType: document.getElementById('cleaningType').value,
+                preferredDate: document.getElementById('preferredDate').value,
+                preferredTime: document.getElementById('preferredTime').value,
+                additionalInfo: document.getElementById('additionalInfo').value,
+                timestamp: new Date().toISOString(),
+                status: 'pending'
+            };
+            
+            // Save to Firebase
+            database.ref('cleaningRequests').push(formData)
+                .then(() => {
+                    // Show success message
+                    showFormMessage('success', 'Your cleaning request has been submitted successfully! We will contact you shortly.');
+                    
+                    // Reset form
+                    cleaningForm.reset();
+                    
+                    // Hide modal after 3 seconds
+                    setTimeout(() => {
+                        cleaningModal.classList.add('hidden');
+                        resetCleaningForm();
+                    }, 3000);
+                })
+                .catch((error) => {
+                    // Show error message
+                    showFormMessage('error', 'Sorry, there was an error submitting your request. Please try again.');
+                    console.error('Error saving cleaning request:', error);
+                })
+                .finally(() => {
+                    // Reset button state
+                    submitButtonText.classList.remove('hidden');
+                    submitButtonLoading.classList.add('hidden');
+                });
+        });
+
+        // Show form message
+        function showFormMessage(type, message) {
+            cleaningFormMessage.textContent = message;
+            cleaningFormMessage.className = '';
+            
+            if (type === 'success') {
+                cleaningFormMessage.classList.add('success-message');
+            } else {
+                cleaningFormMessage.classList.add('error-message');
+            }
+            
+            cleaningFormMessage.classList.remove('hidden');
+        }
+
+        // Set minimum date to today for the date picker
+        document.getElementById('preferredDate').min = new Date().toISOString().split('T')[0];
+    </script>
+</body>
+</html>

@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rent Properties</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <script src="https://js.paystack.co/v1/inline.js"></script>
+  <script src="https://checkout.flutterwave.com/v3.js"></script>
+  
+  <style>
+    .loader { border-top-color: #3b82f6; }
+    .property-card {
+      background: white;
+      border-radius: 0.75rem;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      transition: all 0.3s ease;
+      overflow: hidden;
+    }
+    .property-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+    }
+    .payment-processing {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+    .payment-option {
+      transition: all 0.3s ease;
+    }
+    .payment-option:hover {
+      transform: scale(1.05);
+    }
+    .payment-option.selected {
+      border-color: #3b82f6;
+      background-color: #eff6ff;
+    }
+    .balance-low {
+      color: #ef4444;
+      font-weight: bold;
+    }
+    .balance-sufficient {
+      color: #10b981;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <!-- Header -->
+  <div class="bg-white shadow-sm border-b">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between items-center py-4">
+        <div class="flex items-center">
+          <a href="index.html" class="flex items-center space-x-2 text-blue-600 font-bold text-xl">
+            <i class="fas fa-home"></i>
+            <span>Dnest</span>
+          </a>
+        </div>
+        <div class="flex items-center space-x-4">
+          <div id="userBalanceContainer" class="hidden">
+            <span class="text-gray-600">Balance:</span>
+            <span id="userBalance" class="ml-1 font-semibold"></span>
+          </div>
+          <h1 class="text-2xl font-bold text-blue-600" id="username"></h1>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Properties Grid -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div id="propertiesList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <!-- Loading Spinner -->
+      <div id="loadingProperties" class="col-span-full flex justify-center items-center py-16">
+        <div class="text-center">
+          <div class="loader ease-linear rounded-full border-8 border-t-8 border-gray-200 h-16 w-16 animate-spin border-t-blue-500 mx-auto mb-4"></div>
+          <p class="text-gray-500">Loading properties...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- No Properties Message -->
+    <div id="noProperties" class="col-span-full text-center py-16 hidden">
+      <div class="max-w-md mx-auto">
+        <i class="fas fa-home text-gray-300 text-6xl mb-4"></i>
+        <h3 class="text-xl font-semibold text-gray-700 mb-2">No properties for rent</h3>
+        <p class="text-gray-500">There are no properties available for rent at the moment.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Agent Details Modal -->
+  <div id="agentDetailsModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+    <div class="bg-white rounded-lg shadow-xl p-8 m-4 max-w-md w-full relative">
+      <button id="closeAgentDetailsModalButton" class="absolute top-4 right-4 text-gray-500 hover:text-gray-700 text-2xl font-bold">&times;</button>
+      <h3 class="text-2xl text-center mb-6 text-gray-800">Contact Agent</h3>
+      <img id="agentImage" src="user.jpg" alt="Agent Image" class="w-24 h-24 rounded-full object-cover mx-auto mb-4 border-2 border-gray-300">
+      <p id="agentName" class="text-xl font-semibold text-gray-800 mb-1"></p>
+      <p id="agentPhone" class="text-blue-600 text-lg font-medium mb-4"></p>
+      <p id="agentEmail" class="text-gray-600 mb-6"></p>
+      <div class="flex space-x-3">
+        <a id="callAgentButton" href="#" class="flex-1 bg-green-500 hover:bg-green-600 text-white font-semibold py-2 px-4 rounded-lg text-center">
+          <i class="fas fa-phone-alt mr-2"></i>Call
+        </a>
+        <a id="whatsappAgentButton" href="#" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-lg text-center">
+          <i class="fab fa-whatsapp mr-2"></i>WhatsApp
+        </a>
+      </div>
+      <button id="payInspectionButton" class="mt-4 w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-4 rounded-lg">
+        Pay Inspection Fee (N3,000)
+      </button>
+      <button id="payFullRentButton" class="mt-2 w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-4 rounded-lg hidden">
+        Pay Full Rent (N<span id="fullRentAmount"></span>)
+      </button>
+    </div>
+  </div>
+
+  <!-- Payment Method Selection Modal -->
+  <div id="paymentMethodModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+    <div class="bg-white rounded-lg shadow-xl p-8 m-4 max-w-md w-full relative">
+      <button id="closePaymentMethodModalButton" class="absolute top-4 right-4 text-gray-500 hover:text-gray-700 text-2xl font-bold">&times;</button>
+      <h3 class="text-2xl font-bold mb-6 text-gray-800">Select Payment Method</h3>
+      
+      <!-- Low Balance Warning -->
+      <div id="lowBalanceWarning" class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4 hidden">
+        <div class="flex items-center">
+          <i class="fas fa-exclamation-triangle text-yellow-500 text-xl mr-3"></i>
+          <div>
+            <p class="text-yellow-800 font-medium">Insufficient Wallet Balance</p>
+            <p class="text-yellow-700 text-sm mt-1">
+              Please add funds to your wallet through your profile or use Paystack/Flutterwave.
+            </p>
+            <a href="profile.html" class="text-blue-600 hover:text-blue-800 text-sm font-medium mt-2 inline-block">
+              Go to Profile to Add Funds →
+            </a>
+          </div>
+        </div>
+      </div>
+      
+      <div class="space-y-4 mb-6">
+        <div class="payment-option border-2 border-gray-200 rounded-lg p-4 cursor-pointer" data-method="paystack">
+          <div class="flex items-center">
+            <div class="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center mr-4">
+              <i class="fas fa-credit-card text-orange-500 text-xl"></i>
+            </div>
+            <div>
+              <h4 class="font-semibold text-gray-800">Pay with Paystack</h4>
+              <p class="text-gray-600 text-sm">Card, Bank Transfer, USSD</p>
+            </div>
+          </div>
+        </div>
+        
+        <div class="payment-option border-2 border-gray-200 rounded-lg p-4 cursor-pointer" data-method="flutterwave">
+          <div class="flex items-center">
+            <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mr-4">
+              <i class="fas fa-money-bill-wave text-blue-500 text-xl"></i>
+            </div>
+            <div>
+              <h4 class="font-semibold text-gray-800">Pay with Flutterwave</h4>
+              <p class="text-gray-600 text-sm">Card, Mobile Money, Bank Transfer</p>
+            </div>
+          </div>
+        </div>
+        
+        <div id="walletPaymentOption" class="payment-option border-2 border-gray-200 rounded-lg p-4 cursor-pointer" data-method="wallet">
+          <div class="flex items-center">
+            <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mr-4">
+              <i class="fas fa-wallet text-green-500 text-xl"></i>
+            </div>
+            <div>
+              <h4 class="font-semibold text-gray-800">Pay with Wallet</h4>
+              <p class="text-gray-600 text-sm">Use your Dnest balance</p>
+              <p id="walletBalanceInfo" class="text-sm mt-1"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <button id="proceedToPaymentButton" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-4 rounded-lg disabled:bg-gray-400 disabled:cursor-not-allowed" disabled>
+        Proceed to Payment
+      </button>
+    </div>
+  </div>
+
+  <!-- Payment Processing Modal -->
+  <div id="paymentProcessingModal" class="payment-processing hidden">
+    <div class="bg-white rounded-lg p-8 max-w-md w-full mx-4">
+      <div class="text-center">
+        <div class="loader ease-linear rounded-full border-8 border-t-8 border-gray-200 h-16 w-16 animate-spin border-t-blue-500 mx-auto mb-4"></div>
+        <h3 class="text-xl font-semibold text-gray-800 mb-2">Processing Payment</h3>
+        <p class="text-gray-600">Please wait while we process your payment...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Payment Success Modal -->
+  <div id="paymentSuccessModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+    <div class="bg-white rounded-lg shadow-xl p-8 m-4 max-w-md w-full">
+      <div class="text-center">
+        <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+          <i class="fas fa-check text-green-500 text-2xl"></i>
+        </div>
+        <h3 class="text-2xl font-bold text-gray-800 mb-2" id="paymentSuccessTitle">Payment Successful!</h3>
+        <p class="text-gray-600 mb-6" id="paymentSuccessMessage">Your payment has been processed successfully.</p>
+        <button id="closePaymentSuccessModal" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-4 rounded-lg">
+          Continue
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <div class="bg-white border-t border-gray-200 p-0 flex justify-around items-center text-gray-500 text-xl shadow-lg fixed bottom-0 w-full">
+    <a href="index.html" class="flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600">
+      <i class="fas fa-home"></i>
+      <span class="text-xs mt-1">Home</span>
+    </a>
+    <a href="buy.html" class="flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600">
+      <i class="fas fa-tag"></i>
+      <span class="text-xs mt-1">Buy</span>
+    </a>
+    <a href="rent.html" class="flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600 text-blue-600">
+      <i class="fas fa-home"></i>
+      <span class="text-xs mt-1">Rent</span>
+    </a>
+    <a href="book.html" class="flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600">
+      <i class="fas fa-hotel"></i>
+      <span class="text-xs mt-1">Hotels</span>
+    </a>
+  </div>
+
+  <script src="js/core.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    // Rent Properties Specific JavaScript
+    const rentPropertiesManager = {
+      currentProperty: null,
+      currentAgent: null,
+      selectedPaymentMethod: null,
+      currentUser: null,
+      paymentType: 'inspection', // 'inspection' or 'rent'
+      inspectionFee: 3000,
+
+      init: async function() {
+        await this.fetchCurrentUser();
+        this.displayUserBalance();
+        await this.fetchRentProperties();
+        this.initEventListeners();
+      },
+
+      fetchCurrentUser: async function() {
+        return new Promise((resolve) => {
+          auth.onAuthStateChanged(async (user) => {
+            if (user) {
+              // Get user details from Firebase
+              const userSnapshot = await db.ref(`users/${user.uid}`).once('value');
+              this.currentUser = userSnapshot.val();
+              if (this.currentUser) {
+                this.currentUser.id = user.uid;
+              }
+              resolve();
+            } else {
+              console.log("No user logged in");
+              resolve();
+            }
+          });
+        });
+      },
+
+      displayUserBalance: function() {
+        if (this.currentUser) {
+          const balanceContainer = document.getElementById('userBalanceContainer');
+          const balanceElement = document.getElementById('userBalance');
+          
+          balanceContainer.classList.remove('hidden');
+          balanceElement.textContent = `₦${this.currentUser.balance || 0}`;
+          
+          // Add styling based on balance
+          if ((this.currentUser.balance || 0) < this.inspectionFee) {
+            balanceElement.className = 'ml-1 font-semibold balance-low';
+          } else {
+            balanceElement.className = 'ml-1 font-semibold balance-sufficient';
+          }
+          
+          // Update username
+          document.getElementById('username').textContent = this.currentUser.name || 'User';
+        }
+      },
+
+      fetchRentProperties: async function() {
+        const propertiesListDiv = document.getElementById('propertiesList');
+        const loadingProperties = document.getElementById('loadingProperties');
+        const noProperties = document.getElementById('noProperties');
+
+        if (!propertiesListDiv) return;
+
+        propertiesListDiv.innerHTML = '';
+        if (loadingProperties) loadingProperties.classList.remove('hidden');
+        if (noProperties) noProperties.classList.add('hidden');
+
+        try {
+          const snapshot = await db.ref('properties').once('value');
+          const propertiesData = snapshot.val();
+
+          if (loadingProperties) loadingProperties.classList.add('hidden');
+
+          if (!propertiesData) {
+            if (noProperties) noProperties.classList.remove('hidden');
+            return;
+          }
+
+          const rentProperties = Object.entries(propertiesData)
+            .filter(([id, property]) => property.type === 'rent' && property.status === 'available')
+            .map(([id, property]) => ({ id, ...property }));
+
+          if (rentProperties.length === 0) {
+            if (noProperties) noProperties.classList.remove('hidden');
+            return;
+          }
+
+          rentProperties.forEach(property => {
+            const propertyCard = this.createPropertyCard(property);
+            propertiesListDiv.appendChild(propertyCard);
+          });
+        } catch (error) {
+          console.error("Error loading rent properties:", error);
+        }
+      },
+
+      createPropertyCard: function(property) {
+        const card = document.createElement('div');
+        card.className = 'property-card';
+        const imageList = Object.values(property.images || {});
+        const mainImage = imageList.length > 0 ? imageList[0] : 'img/default-property.jpg';
+
+        card.innerHTML = `
+          <div class="relative">
+            <img src="${mainImage}" alt="${property.title}" class="w-full h-48 object-cover">
+            <span class="absolute top-3 left-3 bg-blue-500 text-white px-2 py-1 rounded-full text-sm">For Rent</span>
+          </div>
+          <div class="p-4">
+            <h3 class="text-lg font-semibold text-gray-800 mb-2">${property.title}</h3>
+            <p class="text-gray-600 text-sm mb-3">${property.description || 'No description available'}</p>
+            <p class="text-2xl font-bold text-green-600 mb-2">${utils.formatCurrency(property.price)}/month</p>
+            <p class="text-gray-500 text-sm mb-3 flex items-center">
+              <i class="fas fa-map-marker-alt mr-2"></i>${property.location}
+            </p>
+            ${property.bedrooms ? `<p class="text-gray-600 text-sm"><i class="fas fa-bed mr-2"></i>${property.bedrooms} Bedrooms</p>` : ''}
+            <button data-property-id="${property.id}" 
+                    class="view-agent-btn mt-4 w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg">
+              View Agent Details
+            </button>
+          </div>
+        `;
+
+        return card;
+      },
+
+      initEventListeners: function() {
+        // Property agent buttons
+        document.querySelectorAll('.view-agent-btn').forEach(button => {
+          button.addEventListener('click', async (e) => {
+            const propertyId = e.target.dataset.propertyId;
+            await this.showAgentDetails(propertyId);
+          });
+        });
+
+        // Modal close buttons - FIXED
+        document.getElementById('closeAgentDetailsModalButton')?.addEventListener('click', () => {
+          document.getElementById('agentDetailsModal').classList.add('hidden');
+        });
+
+        document.getElementById('closePaymentMethodModalButton')?.addEventListener('click', () => {
+          document.getElementById('paymentMethodModal').classList.add('hidden');
+          this.selectedPaymentMethod = null;
+        });
+
+        document.getElementById('closePaymentSuccessModal')?.addEventListener('click', () => {
+          document.getElementById('paymentSuccessModal').classList.add('hidden');
+          // Refresh user balance after payment
+          this.fetchCurrentUser().then(() => this.displayUserBalance());
+        });
+
+        // Payment buttons
+        document.getElementById('payInspectionButton')?.addEventListener('click', () => {
+          this.paymentType = 'inspection';
+          this.showPaymentMethodSelection();
+        });
+
+        document.getElementById('payFullRentButton')?.addEventListener('click', () => {
+          this.paymentType = 'rent';
+          this.showPaymentMethodSelection();
+        });
+
+        document.getElementById('proceedToPaymentButton')?.addEventListener('click', () => {
+          this.processPayment();
+        });
+
+        // Payment method selection
+        document.querySelectorAll('.payment-option').forEach(option => {
+          option.addEventListener('click', (e) => {
+            this.selectPaymentMethod(e.currentTarget.dataset.method);
+          });
+        });
+      },
+
+      showAgentDetails: async function(propertyId) {
+        try {
+          const propertySnapshot = await db.ref(`properties/${propertyId}`).once('value');
+          const property = propertySnapshot.val();
+          
+          if (!property) return;
+
+          this.currentProperty = { id: propertyId, ...property };
+
+          // Get agentID from the property
+          const agentId = property.agentId;
+          
+          if (!agentId) {
+            console.error("No agent ID found for this property");
+            return;
+          }
+
+          // Fetch agent details from users collection using agentID
+          const agentSnapshot = await db.ref(`users/${agentId}`).once('value');
+          const agent = agentSnapshot.val();
+
+          if (agent) {
+            this.currentAgent = agent;
+            
+            // Set agent image (profileImageBase64)
+            const agentImage = document.getElementById('agentImage');
+            if (agent.profileImageBase64) {
+              agentImage.src = agent.profileImageBase64;
+            } else {
+              agentImage.src = 'img/user.jpg'; // Default image
+            }
+            
+            document.getElementById('agentName').textContent = agent.username || 'Agent';
+            document.getElementById('agentPhone').textContent = agent.phoneNumber || 'N/A';
+            document.getElementById('agentEmail').textContent = agent.email || 'N/A';
+            
+            // Set up contact buttons
+            const callButton = document.getElementById('callAgentButton');
+            const whatsappButton = document.getElementById('whatsappAgentButton');
+            
+            if (agent.phoneNumber) {
+              callButton.href = `tel:${agent.phoneNumber}`;
+              whatsappButton.href = `https://wa.me/${agent.phoneNumber.replace('+', '')}?text=Hello, I'm interested in renting the property: ${property.title}`;
+            }
+
+            // Check if user has already paid inspection fee for this property
+            const hasPaidInspection = await this.checkInspectionPayment(propertyId);
+            const payFullRentButton = document.getElementById('payFullRentButton');
+            
+            if (hasPaidInspection) {
+              document.getElementById('payInspectionButton').classList.add('hidden');
+              payFullRentButton.classList.remove('hidden');
+              document.getElementById('fullRentAmount').textContent = property.price;
+            } else {
+              document.getElementById('payInspectionButton').classList.remove('hidden');
+              payFullRentButton.classList.add('hidden');
+            }
+
+            document.getElementById('agentDetailsModal').classList.remove('hidden');
+          } else {
+            console.error("Agent not found with ID:", agentId);
+          }
+        } catch (error) {
+          console.error("Error fetching agent details:", error);
+        }
+      },
+
+      checkInspectionPayment: async function(propertyId) {
+        if (!this.currentUser) return false;
+        
+        try {
+          const paymentsSnapshot = await db.ref('property_payments')
+            .orderByChild('propertyId')
+            .equalTo(propertyId)
+            .once('value');
+          
+          const payments = paymentsSnapshot.val();
+          if (!payments) return false;
+          
+          // Check if current user has paid inspection fee for this property
+          for (let paymentId in payments) {
+            const payment = payments[paymentId];
+            if (payment.userId === this.currentUser.id && 
+                payment.type === 'inspection_fee' && 
+                payment.status === 'completed') {
+              return true;
+            }
+          }
+          return false;
+        } catch (error) {
+          console.error("Error checking inspection payment:", error);
+          return false;
+        }
+      },
+
+      showPaymentMethodSelection: function() {
+        if (!this.currentProperty || !this.currentAgent) return;
+        
+        // Reset selection
+        this.selectedPaymentMethod = null;
+        document.querySelectorAll('.payment-option').forEach(option => {
+          option.classList.remove('selected');
+        });
+        document.getElementById('proceedToPaymentButton').disabled = true;
+        
+        const paymentAmount = this.paymentType === 'inspection' ? this.inspectionFee : this.currentProperty.price;
+        const userBalance = this.currentUser.balance || 0;
+        const walletPaymentOption = document.getElementById('walletPaymentOption');
+        const lowBalanceWarning = document.getElementById('lowBalanceWarning');
+        
+        // Check if user has sufficient balance
+        if (userBalance >= paymentAmount) {
+          // Show wallet option with sufficient balance
+          walletPaymentOption.classList.remove('hidden');
+          lowBalanceWarning.classList.add('hidden');
+          
+          // Update wallet balance info
+          const walletBalanceInfo = document.getElementById('walletBalanceInfo');
+          walletBalanceInfo.textContent = `Balance: ₦${userBalance} (Sufficient)`;
+          walletBalanceInfo.className = 'text-sm mt-1 text-green-600';
+        } else {
+          // Hide wallet option and show warning
+          walletPaymentOption.classList.add('hidden');
+          lowBalanceWarning.classList.remove('hidden');
+        }
+        
+        // Show payment method modal
+        document.getElementById('paymentMethodModal').classList.remove('hidden');
+      },
+
+      selectPaymentMethod: function(method) {
+        this.selectedPaymentMethod = method;
+        
+        // Update UI
+        document.querySelectorAll('.payment-option').forEach(option => {
+          if (option.dataset.method === method) {
+            option.classList.add('selected');
+          } else {
+            option.classList.remove('selected');
+          }
+        });
+        
+        document.getElementById('proceedToPaymentButton').disabled = false;
+      },
+
+      processPayment: function() {
+        if (!this.selectedPaymentMethod) return;
+        
+        // Close payment method modal
+        document.getElementById('paymentMethodModal').classList.add('hidden');
+        
+        // Show payment processing modal
+        document.getElementById('paymentProcessingModal').classList.remove('hidden');
+        
+        // Process payment based on selected method
+        if (this.selectedPaymentMethod === 'paystack') {
+          this.processPaystackPayment();
+        } else if (this.selectedPaymentMethod === 'flutterwave') {
+          this.processFlutterwavePayment();
+        } else if (this.selectedPaymentMethod === 'wallet') {
+          this.processWalletPayment();
+        }
+      },
+
+      processPaystackPayment: function() {
+        const paymentAmount = this.paymentType === 'inspection' ? this.inspectionFee * 100 : this.currentProperty.price * 100;
+        const handler = PaystackPop.setup({
+          key: 'pk_test_5c3443e98232ca8df9862d6fea8c7746ac4331d9', // Replace with your Paystack public key --pk_live_b8c8a7115a5a6fa705665a973bde9b17385b48a6
+          email: this.currentUser.email,
+          amount: paymentAmount,
+          currency: 'NGN',
+          ref: 'DNEST-' + Math.floor((Math.random() * 1000000000) + 1),
+          metadata: {
+            custom_fields: [
+              {
+                display_name: "Property ID",
+                variable_name: "property_id",
+                value: this.currentProperty.id
+              },
+              {
+                display_name: "Payment Type",
+                variable_name: "payment_type",
+                value: this.paymentType
+              }
+            ]
+          },
+          callback: (response) => {
+            this.handlePaymentSuccess(response.reference, 'paystack');
+          },
+          onClose: () => {
+            document.getElementById('paymentProcessingModal').classList.add('hidden');
+          }
+        });
+        
+        handler.openIframe();
+      },
+
+      processFlutterwavePayment: function() {
+        const paymentAmount = this.paymentType === 'inspection' ? this.inspectionFee : this.currentProperty.price;
+        FlutterwaveCheckout({
+          public_key: "FLWPUBK-e950083d3aaa6d93e1e3c0a80391a043-X",
+          tx_ref: "DNEST-" + Math.floor((Math.random() * 1000000000) + 1),
+          amount: paymentAmount,
+          currency: "NGN",
+          payment_options: "card, banktransfer, ussd",
+          customer: {
+            email: this.currentUser.email,
+            phone_number: this.currentUser.phoneNumber,
+            name: this.currentUser.name
+          },
+          customizations: {
+            title: "Dnest Payment",
+            description: `${this.paymentType === 'inspection' ? 'Inspection fee' : 'Rent payment'} for ${this.currentProperty.title}`,
+            logo: "logo.jpg",
+          },
+          callback: (response) => {
+            this.handlePaymentSuccess(response.tx_ref, 'flutterwave');
+          },
+          onclose: () => {
+            document.getElementById('paymentProcessingModal').classList.add('hidden');
+          }
+        });
+      },
+
+      processWalletPayment: function() {
+        // Process payment immediately using wallet balance
+        setTimeout(() => {
+          this.handlePaymentSuccess('WALLET-' + Date.now(), 'wallet');
+        }, 1000);
+      },
+
+      handlePaymentSuccess: async function(reference, gateway) {
+        try {
+          // Hide payment processing modal
+          document.getElementById('paymentProcessingModal').classList.add('hidden');
+          
+          const paymentAmount = this.paymentType === 'inspection' ? this.inspectionFee : this.currentProperty.price;
+          const paymentType = this.paymentType === 'inspection' ? 'inspection_fee' : 'rent_payment';
+          
+          // Update agent's balance in Firebase if payment is successful
+          if (gateway !== 'wallet') {
+            const agentId = this.currentProperty.agentId;
+            const agentRef = db.ref(`users/${agentId}`);
+            
+            // Get current balance
+            const agentSnapshot = await agentRef.once('value');
+            const agentData = agentSnapshot.val();
+            
+            // Calculate new balance
+            const currentBalance = agentData.balance || 0;
+            const newBalance = currentBalance + paymentAmount;
+            
+            // Update balance in Firebase
+            await agentRef.update({
+              balance: newBalance
+            });
+          }
+          
+          // If using wallet, deduct from user's balance
+          if (gateway === 'wallet') {
+            const userRef = db.ref(`users/${this.currentUser.id}`);
+            const newUserBalance = (this.currentUser.balance || 0) - paymentAmount;
+            
+            await userRef.update({
+              balance: newUserBalance
+            });
+            
+            // Update local user data
+            this.currentUser.balance = newUserBalance;
+          }
+          
+          // Record payment in property_payments collection
+          const paymentRef = db.ref('property_payments').push();
+          await paymentRef.set({
+            id: paymentRef.key,
+            propertyId: this.currentProperty.id,
+            userId: this.currentUser.id,
+            agentId: this.currentProperty.agentId,
+            amount: paymentAmount,
+            type: paymentType,
+            status: 'completed',
+            paymentGateway: gateway,
+            paymentReference: reference,
+            timestamp: new Date().toISOString(),
+            payerEmail: this.currentUser.email,
+            payerId: this.currentUser.id
+          });
+          
+          // Update success modal message
+          document.getElementById('paymentSuccessTitle').textContent = 'Payment Successful!';
+          if (this.paymentType === 'inspection') {
+            document.getElementById('paymentSuccessMessage').textContent = 
+              'Your inspection fee payment has been processed successfully. You can now proceed with property inspection.';
+          } else {
+            document.getElementById('paymentSuccessMessage').textContent = 
+              'Your rent payment has been processed successfully. The property is now reserved for you.';
+              
+            // Update property status to rented
+            await db.ref(`properties/${this.currentProperty.id}`).update({
+              status: 'rented'
+            });
+          }
+          
+          // Show success modal
+          document.getElementById('paymentSuccessModal').classList.remove('hidden');
+          document.getElementById('agentDetailsModal').classList.add('hidden');
+          
+          console.log('Payment successful, records updated');
+        } catch (error) {
+          console.error('Error updating records:', error);
+          alert('Payment was successful but there was an error updating records. Please contact support.');
+        }
+      }
+    };
+
+    // Initialize when page loads
+    document.addEventListener('DOMContentLoaded', () => {
+      rentPropertiesManager.init();
+    });
+  </script>
+</body>
+</html>

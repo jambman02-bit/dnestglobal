@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Client Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+ <!-- In your HTML head or before your script -->
+<script src="https://js.paystack.co/v1/inline.js"></script>
+<script src="https://checkout.flutterwave.com/v3.js"></script>
+
+  <style>
+    /* Custom styles for active tab indicator */
+    .tab-button {
+      transition: all 0.2s ease-in-out;
+      position: relative; /* For the pseudo-element border */
+      overflow: hidden; /* Ensure border animation stays within bounds */
+    }
+
+    /* Advanced styling for active tab border animation */
+    .tab-button.active::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 3px; /* Thicker border */
+      background-color: #3b82f6; /* Tailwind blue-500 */
+      animation: slideInBorder 0.3s forwards; /* Animation for sliding in */
+    }
+
+    @keyframes slideInBorder {
+      from { transform: translateY(-100%); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    /* Additional subtle hover effect for tabs */
+    .tab-button:not(.active):hover {
+      background-color: #f3f4f6; /* gray-100 */
+    }
+
+    /* Basic styling for the main container to apply a subtle gradient or shadow */
+    .dashboard-container {
+      background: linear-gradient(to bottom right, #f8fafc, #e2e8f0); /* Light gradient */
+      border-radius: 1rem; /* Rounded corners */
+      width: 100%;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1); /* Larger shadow */
+    }
+
+    /* Card styling */
+    .dashboard-card {
+      background-color: #ffffff;
+      border-radius: 0.75rem; /* Rounded corners */
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1); /* Medium shadow */
+      transition: transform 0.2s ease-in-out;
+       width: 100%;
+    }
+    .dashboard-card:hover {
+      transform: translateY(-3px); /* Slight lift on hover */
+    }
+
+    /* Modal specific styles */
+    .modal-overlay {
+      background-color: rgba(0, 0, 0, 0.6); /* Darker overlay */
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 50; /* Ensure it's above other content */
+    }
+    .modal-content {
+      animation: fadeInScale 0.3s ease-out;
+      max-height: 90vh; /* Limit modal height */
+      overflow-y: auto; /* Enable scrolling for long modals */
+    }
+    @keyframes fadeInScale {
+      from { opacity: 0; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    /* Image Slider Styles */
+    .slider-container {
+        position: relative;
+        overflow: hidden;
+        width: 100%;
+        height: 200px; /* Adjust as needed */
+        border-radius: 0.5rem;
+        background-color: #eee;
+    }
+    .slider-wrapper {
+        display: flex;
+        transition: transform 0.5s ease-in-out;
+        height: 100%;
+    }
+    .slider-item {
+        min-width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .slider-button {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        background-color: rgba(0, 0, 0, 0.5);
+        color: white;
+        padding: 0.5rem;
+        border-radius: 50%;
+        cursor: pointer;
+        z-index: 10;
+    }
+    .slider-button.left { left: 0.5rem; }
+    .slider-button.right { right: 0.5rem; }
+    .slider-dots {
+        position: absolute;
+        bottom: 0.5rem;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 0.5rem;
+        z-index: 10;
+    }
+    .slider-dot {
+        width: 8px;
+        height: 8px;
+        background-color: rgba(255, 255, 255, 0.6);
+        border-radius: 50%;
+        cursor: pointer;
+        transition: background-color 0.3s;
+    }
+    .slider-dot.active {
+        background-color: #3b82f6; /* Tailwind blue-500 */
+    }
+      .loader {
+    border-top-color: #3b82f6; /* Tailwind blue-500 */
+  }
+  .modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0,0,0,0.5);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+    transition: opacity 0.3s ease;
+}
+
+.modal-content {
+    background: white;
+    border-radius: 8px;
+    width: 90%;
+    max-width: 500px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    animation: modalFadeIn 0.3s;
+}
+
+.modal-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid #eee;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modal-close {
+    font-size: 24px;
+    cursor: pointer;
+    background: none;
+    border: none;
+}
+
+.modal-body {
+    padding: 20px;
+}
+
+.modal-footer {
+    padding: 16px 20px;
+    border-top: 1px solid #eee;
+}
+
+@keyframes modalFadeIn {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+
+
+input[type="range"] {
+    -webkit-appearance: none;
+    height: 8px;
+    background: #ddd;
+    border-radius: 5px;
+    outline: none;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    background: #3b82f6;
+    cursor: pointer;
+    border-radius: 50%;
+}
+
+input[type="range"]::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    background: #3b82f6;
+    cursor: pointer;
+    border-radius: 50%;
+}
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col font-sans antialiased w-full">
+  <div class="flex-1 p-4 sm:p-8 overflow-y-auto w-full">
+    <div class="dashboard-container p-4 sm:p-6 space-y-6 w-full max-w-full sm:max-w-4xl mx-auto">
+<!-- Home Section -->
+<div id="home-content" class="dashboard-card p-4 sm:p-6 tab-content w-full">
+  
+  <!-- Search and Filter UI -->
+<div class="flex flex-wrap items-center gap-x-4 gap-y-2 mb-4">
+  <div class="relative flex-grow min-w-[200px]">
+    <input type="text" id="searchInput" placeholder="Search properties..." 
+      class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+  </div>
+  <button id="searchButton" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">
+    <i class="fas fa-search mr-2"></i>Search
+  </button>
+ <!-- Filter Button (add this where you want the filter button to appear) -->
+<button id="openFilterModalButton" class="btn btn-secondary">
+    <i class="fas fa-filter"></i> Filters
+</button>
+</div>
+
+<!-- Search Results Info (add this where you want to show filter status) -->
+<div id="searchResultsInfo" class="hidden text-sm text-gray-600 mb-4">
+    Showing X properties matching your search
+</div><!-- Filter Modal -->
+<div id="filterModal" class="modal hidden">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Filter Properties</h3>
+            <button id="closeFilterModalButton" class="close-modal">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label for="propertyTypeFilter">Property Type</label>
+                <select id="propertyTypeFilter" class="form-control">
+                    <option value="all">All Types</option>
+                    <option value="buy">For Sale</option>
+                    <option value="rent">For Rent</option>
+                    <option value="hotel">Hotels</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="propertyStatusFilter">Status</label>
+                <select id="propertyStatusFilter" class="form-control">
+                    <option value="all">All Statuses</option>
+                    <option value="available">Available</option>
+                    <option value="sold">Sold/Rented</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="locationFilter">Location</label>
+                <input type="text" id="locationFilter" class="form-control" placeholder="Enter location...">
+            </div>
+            
+            <div class="form-group">
+                <label for="priceRangeFilter">Max Price: <span id="priceRangeValue">N0</span></label>
+                <input type="range" id="priceRangeFilter" class="form-control" min="0" max="100000000" step="100000" value="0">
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button id="applyFiltersButton" class="btn btn-primary">Apply Filters</button>
+        </div>
+    </div>
+</div>
+
+
+  
+
+  <!-- Section Heading -->
+  <h2 class="text-2xl font-bold mb-4 text-gray-800 flex items-center">
+    <i class="fas fa-building mr-3 text-blue-500"></i> Available Properties
+  </h2>
+
+  <!-- Filter Modal -->
+  <div id="filterModal" class="modal hidden fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
+    <div class="modal-content bg-white rounded-lg p-6 w-full max-w-md shadow-lg">
+      <div class="modal-header flex justify-between items-center mb-4">
+        <h3 class="text-lg font-semibold">Filter Properties</h3>
+        <button id="closeFilterModal" class="text-gray-600 text-2xl leading-none hover:text-red-500">&times;</button>
+      </div>
+      <div class="modal-body space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Property Type</label>
+          <select id="propertyTypeFilter" class="w-full border border-gray-300 rounded-md px-3 py-2">
+            <option value="all">All Types</option>
+            <option value="house">House</option>
+            <option value="hotel">Hotel</option>
+            <option value="apartment">Apartment</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">For</label>
+          <select id="propertyStatusFilter" class="w-full border border-gray-300 rounded-md px-3 py-2">
+            <option value="available">For Rent</option>
+            <option value="buy">For Sale</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Max Price: 
+            <span id="priceRangeValue">N0</span>
+          </label>
+          <input type="range" id="priceRangeFilter" min="0" max="10000000" step="100000" value="0" 
+            class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+        </div>
+
+       
+      </div>
+      <div class="modal-footer mt-4">
+        <button id="applyFilters" class="w-full bg-blue-600 text-white py-2 rounded-md hover:bg-blue-700">
+          Apply Filters
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Properties Grid -->
+  <div id="propertiesList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full">
+
+    <!-- Spinner Loader -->
+    <div id="loadingProperties" class="col-span-full flex justify-center items-center py-10">
+      <div class="loader ease-linear rounded-full border-8 border-t-8 border-gray-200 h-12 w-12 animate-spin border-t-blue-500"></div>
+    </div>
+
+    <!-- No Properties Message -->
+    <p class="text-center text-gray-500 col-span-full hidden" id="noProperties">
+      No properties available at the moment.
+    </p>
+
+  </div>
+</div>
+
+      <!-- Landlord Section -->
+      <div id="landlord-content" class="dashboard-card p-4 sm:p-6 tab-content hidden w-full">
+        
+        <h2 class="text-2xl font-bold mb-4 text-gray-800 flex items-center">
+         <i class="fas fa-receipt mr-3 text-green-500"></i> Your payments
+        </h2>
+        <div id="currentLandlordDetails" class="flex flex-col items-center p-4 bg-gray-50 rounded-lg border border-gray-200 w-full">
+          <p id="landlordProperty" class="text-sm text-gray-500 mt-2">No active payment associated with your properties.</p>
+        </div>
+            <div class="mt-6 w-full">
+          <h3 class="text-xl font-bold mb-3 text-gray-800">Your Transactions</h3>
+          <div id="transactionHistory" class="space-y-3 bg-gray-50 p-4 rounded-lg border border-gray-200 max-h-60 overflow-y-auto w-full">
+            <p class="text-center text-gray-500" id="loadingTransactions">Loading transactions...</p>
+            <p class="text-center text-gray-500 hidden" id="noTransactions">No transactions yet.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Messages Section -->
+      <div id="messages-content" class="dashboard-card p-4 sm:p-6 tab-content hidden w-full">
+        <h2 class="text-2xl font-bold mb-4 text-gray-800 flex items-center">
+          <i class="fas fa-paper-plane mr-3 text-purple-500"></i> Messages
+        </h2>
+        <div id="messageHistory" class="mt-4 p-4 bg-gray-50 rounded-lg border border-gray-200 w-full space-y-4 max-h-96 overflow-y-auto">
+          <p class="text-center text-gray-500" id="loadingMessages">Loading messages...</p>
+          <p class="text-center text-gray-500 hidden" id="noMessages">No messages yet.</p>
+        </div>
+        <div class="mt-6 w-full">
+          <h3 class="font-semibold text-lg mb-2">Reply to Message</h3>
+          <textarea id="replyMessageContent" rows="3" class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 resize-y" placeholder="Type your reply here..."></textarea>
+          <button id="sendMessageButton" class="mt-3 bg-indigo-500 hover:bg-indigo-600 text-white font-semibold py-2 px-4 rounded-lg shadow-md transition duration-300 ease-in-out flex items-center space-x-2">
+            <i class="fas fa-reply"></i>
+            <span>Send Reply</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Notifications Section -->
+      <div id="notifications-content" class="dashboard-card p-4 sm:p-6 tab-content hidden w-full">
+        <h2 class="text-2xl font-bold mb-4 text-gray-800 flex items-center">
+          <i class="fas fa-bell mr-3 text-yellow-500"></i> Notifications
+        </h2>
+        <div id="notificationsList" class="space-y-3 text-gray-700 w-full">
+          <p class="text-center text-gray-500" id="loadingNotifications">Loading notifications...</p>
+          <p class="text-center text-gray-500 hidden" id="noNotifications">No new notifications.</p>
+        </div>
+      </div>
+      
+<!-- Profile Section -->
+<div id="profile-content" class="dashboard-card p-4 sm:p-6 tab-content hidden w-full">
+  <h2 class="text-2xl font-bold mb-6 text-gray-800 flex items-center">
+    <i class="fas fa-user mr-3 text-pink-500"></i> Your Profile
+  </h2>
+
+  
+
+  <div class="flex flex-col space-y-2">
+    <!-- Profile Image + Upload -->
+  <span class="flex flex-col items-center justify-center mb-8">
+    <img id="clientProfileImage" src="https://via.placeholder.com/150" alt="Client Profile"
+         class="w-32 h-32 rounded-full object-cover border-4 border-blue-200 shadow-md">
+    <input type="file" id="clientProfileImageInput" class="hidden" accept="image/*">
+    <button id="uploadClientProfileImageButton"
+            class="mt-4 bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-5 rounded-lg shadow transition">
+      Change Profile Picture
+    </button>
+  </span>
+    <span id="profileDetails" class="grid grid-cols-1 sm:grid-cols-2 gap- mb-6 text-gray-700 w-full"></span>
+  </div>
+
+
+  <!-- Balance Section -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center bg-gray-50 p-4 border border-gray-200 rounded-lg w-full mb-6">
+    <p class="text-lg font-semibold text-gray-800">
+      Current Balance: <span id="userBalance" class="text-blue-600">N0.00</span>
+    </p>
+    <button id="addFundButton"
+            class="w-full sm:w-auto bg-green-500 hover:bg-green-600 text-white font-semibold py-2 px-4 rounded-lg shadow transition flex items-center justify-center space-x-2">
+      <i class="fas fa-wallet"></i>
+      <span>Add Fund</span>
+    </button>
+  </div>
+
+  <!-- Action Buttons -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full">
+    <button id="openReferralModal"
+            class="w-full bg-purple-600 hover:bg-purple-700 text-white font-semibold py-2 px-4 rounded-lg shadow transition flex items-center justify-center">
+      <i class="fas fa-user-plus mr-2"></i>Refer & Earn
+    </button>
+    <button id="editProfileButton"
+            class="w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg shadow transition flex items-center justify-center">
+      <i class="fas fa-edit mr-2"></i>Edit Profile
+    </button>
+    <button id="logoutButton"
+            class="w-full bg-red-500 hover:bg-red-600 text-white font-semibold py-2 px-4 rounded-lg shadow transition flex items-center justify-center">
+      <i class="fas fa-sign-out-alt mr-2"></i>Logout
+    </button>
+  </div>
+</div>
+
+
+    </div>
+  </div>
+
+<div class="bg-white border-t border-gray-200 p-0 flex justify-around items-center text-gray-500 text-xl shadow-lg sticky bottom-0 z-20">
+  <button class="tab-button flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600 active" data-tab="home">
+    <i class="fas fa-home"></i>
+    <span class="text-xs mt-1">Home</span>
+  </button>
+  <button class="tab-button flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600" data-tab="landlord">
+ <i class="fas fa-receipt mr-3 "></i> 
+    <span class="text-xs mt-1">Your payments</span>
+  </button>
+  <button class="tab-button flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600" data-tab="messages">
+    <i class="fas fa-comment"></i>
+    <span class="text-xs mt-1">Messages</span>
+  </button>
+  <button class="tab-button flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600" data-tab="notifications">
+    <i class="fas fa-bell"></i>
+    <span class="text-xs mt-1">Notifications</span>
+  </button>
+  <button class="tab-button flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600" data-tab="profile">
+    <i class="fas fa-user"></i>
+    <span class="text-xs mt-1">Profile</span>
+  </button>
+</div>
+
+<div id="editProfileModal" class="fixed inset-0 hidden modal-overlay">
+  <div class="bg-white rounded-lg shadow-xl p-8 m-4 max-w-md w-full modal-content relative">
+    <button id="closeEditProfileModalButton" class="absolute top-4 right-4 text-gray-500 hover:text-gray-700 text-2xl font-bold">&times;</button>
+    <h3 class="text-2xl font-bold mb-6 text-gray-800">Edit Your Profile</h3>
+    <form id="editProfileForm" class="space-y-4">
+      <div>
+        <label for="modalUsername" class="block text-sm font-medium text-gray-700 mb-1">Username</label>
+        <input type="text" id="modalUsername" name="username" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
+      </div>
+      <div>
+        <label for="modalEmail" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+        <input type="email" id="modalEmail" name="email" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
+      </div>
+      <div>
+        <label for="modalPhoneNumber" class="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
+        <input type="tel" id="modalPhoneNumber" name="phoneNumber" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
+      </div>
+      <div class="flex justify-end pt-4">
+        <button type="button" id="saveProfileChangesButton" class="bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-5 rounded-lg shadow-md transition duration-300 ease-in-out">
+          Save Changes
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="addFundModal" class="fixed inset-0 hidden modal-overlay">
+    <div class="bg-white rounded-lg shadow-xl p-8 m-4 max-w-md w-full modal-content relative">
+        <button id="closeAddFundModalButton" class="absolute top-4 right-4 text-gray-500 hover:text-gray-700 text-2xl font-bold">&times;</button>
+        <h3 class="text-2xl font-bold mb-6 text-gray-800">Add Funds to Wallet</h3>
+        <div class="space-y-4">
+            <div>
+                <label for="fundAmount" class="block text-sm font-medium text-gray-700 mb-1">Amount (Naira)</label>
+                <input type="number" id="fundAmount" min="1000" step="1000" placeholder="e.g., 5000" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
+            </div>
+            <div class="flex flex-col space-y-3">
+                <button id="payWithPaystackButton" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-5 rounded-lg shadow-md transition duration-300 ease-in-out flex items-center justify-center space-x-2">
+                    <img src="img/paystack.jpg" alt="Paystack" class="h-5">
+                    <span>Pay with Paystack</span>
+                </button>
+                <button id="payWithFlutterwaveButton" class="bg-purple-600 hover:bg-purple-700 text-white font-semibold py-3 px-5 rounded-lg shadow-md transition duration-300 ease-in-out flex items-center justify-center space-x-2">
+                    <img src="img/flutterwave.png" alt="Flutterwave" class="h-5">
+                    <span>Pay with Flutterwave</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="inspectionPaymentModal" class="fixed inset-0 hidden modal-overlay">
+    <div class="bg-white rounded-lg shadow-xl p-8 m-4 max-w-md w-full modal-content relative">
+        <button id="closeInspectionPaymentModalButton" class="absolute top-4 right-4 text-gray-500 hover:text-gray-700 text-2xl font-bold">&times;</button>
+        <h3 class="text-2xl font-bold mb-6 text-gray-800">Schedule property inspection</h3>
+        <div class="space-y-4">
+            <p class="text-gray-700">A non-refundable inspection fee of <strong class="text-blue-600">N3,000</strong> is required to connect with the agent and schedule a property viewing.</p>
+            <p class="text-gray-500 text-sm">Property: <span id="inspectionPropertyName" class="font-semibold"></span></p>
+           <!-- Add this to your inspection payment modal -->
+          <button id="payInspectionWithBalance" 
+                  class="mt-4 w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-lg shadow-md transition duration-300 ease-in-out">
+              Pay with Wallet Balance
+          </button>
+        </div>
+    </div>
+</div>
+
+<div id="agentDetailsModal" class="fixed inset-0 hidden modal-overlay">
+    <div class="bg-white rounded-lg shadow-xl p-8 m-4 max-w-md w-full modal-content relative text-center">
+        <button id="closeAgentDetailsModalButton" class="absolute top-4 right-4 text-gray-500 hover:text-gray-700 text-2xl font-bold">&times;</button>
+        <h3 class="text-2xl font-bold mb-6 text-gray-800">Contact Agent for Inspection</h3>
+        <img id="agentImage" src="img/user.jpg" alt="Agent Image" class="w-24 h-24 rounded-full object-cover mx-auto mb-4 border-2 border-gray-300">
+        <p id="agentName" class="text-xl font-semibold text-gray-800 mb-1"></p>
+        <p id="agentPhone" class="text-blue-600 text-lg font-medium mb-4"></p>
+        <a id="callAgentButton" href="#" class="bg-green-500 hover:bg-green-600 text-white font-semibold py-2 px-5 rounded-lg shadow-md transition duration-300 ease-in-out inline-flex items-center justify-center space-x-2">
+            <i class="fas fa-phone-alt"></i>
+            <span>Call Agent</span>
+        </a>
+        <p class="text-sm text-gray-500 mt-4">Please contact the agent to schedule your property inspection.</p>
+        <button id="proceedToFullPaymentButton" class="mt-4 bg-purple-500 hover:bg-purple-600 text-white font-semibold py-2 px-5 rounded-lg shadow-md transition duration-300 ease-in-out">
+            Proceed to Full Payment
+        </button>
+    </div>
+</div>
+
+<div id="fullPaymentModal" class="fixed inset-0 hidden modal-overlay">
+    <div class="bg-white rounded-lg shadow-xl p-8 m-4 max-w-lg w-full modal-content relative">
+        <button id="closeFullPaymentModalButton" class="absolute top-4 right-4 text-gray-500 hover:text-gray-700 text-2xl font-bold">&times;</button>
+        <h3 class="text-2xl font-bold mb-6 text-gray-800">Finalize Payment for Property</h3>
+        <p id="fullPaymentPropertyName" class="text-gray-700 mb-4"></p>
+        <p class="text-gray-700 mb-6">Total Amount: <strong id="fullPaymentAmount" class="text-green-600"></strong></p>
+        <p class="text-sm text-gray-500 mb-6">This section would integrate with a payment gateway for the full property price or a structured rent payment. You'll need more complex logic here (e.g., payment plans, direct bank transfers for large sums, or further gateway integration).</p>
+        <button class="bg-blue-500 text-white font-semibold py-2 px-4 rounded-lg">Proceed to Payment Options</button>
+    </div>
+</div>
+
+<div id="referralModal" class="modal hidden">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="text-lg font-semibold">Refer & Earn</h3>
+            <button id="closeReferralModal" class="modal-close">&times;</button>
+        </div>
+        <div class="modal-body space-y-4">
+            <div id="referralBonusInfo" class="bg-blue-50 p-4 rounded-lg">
+                <!-- Dynamic content will be inserted here -->
+            </div>
+            
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Your Referral Link</label>
+                <div class="flex">
+                    <input type="text" id="referralLinkInput" readonly
+                           class="flex-grow border border-gray-300 rounded-l-md px-3 py-2">
+                    <button id="copyReferralLink" 
+                            class="bg-blue-600 text-white px-4 py-2 rounded-r-md hover:bg-blue-700">
+                        Copy
+                    </button>
+                </div>
+            </div>
+            
+            <div class="bg-yellow-50 p-3 rounded-lg border border-yellow-200">
+                <h4 class="font-semibold text-yellow-800 mb-1">How it works:</h4>
+                <ol class="list-decimal pl-5 space-y-1 text-sm">
+                    <li>Share your link with friends</li>
+                    <li>They sign up using your link</li>
+                    <li>You earn 5% of their payments</li>
+                    <li>Commission is added automatically to your wallet</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="js/client.js"></script>
+<script src="cordova.js"></script>
+        <script src="js/index.js"></script>
+</body>
+</html>

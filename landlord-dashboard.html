@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Landlord Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+    <style>
+        .dashboard-container {
+            max-width: 90%;
+        }
+        .dashboard-card {
+            background-color: white;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .modal-overlay {
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            animation: fadeIn 0.3s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .tab-button.active {
+            color: #2563eb;
+            border-top: 2px solid #2563eb;
+        }
+        .image-preview {
+            width: 100px;
+            height: 100px;
+            object-fit: cover;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+        .line-clamp-3 {
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .btn-loading {
+            position: relative;
+            color: transparent !important;
+        }
+        .btn-loading::after {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            top: 50%;
+            left: 50%;
+            margin-left: -10px;
+            margin-top: -10px;
+            border: 2px solid #ffffff;
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 1s ease-in-out infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col font-sans antialiased w-full">
+
+    <header class="bg-white shadow-sm p-4 sticky top-0 z-10">
+        <div class="max-w-6xl mx-auto flex justify-between items-center">
+            <h1 class="text-2xl font-bold text-gray-800">Landlord Dashboard</h1>
+            <div class="flex items-center space-x-4">
+                <div id="landlordProfileHeader" class="flex items-center space-x-2 cursor-pointer">
+                     <img id="headerProfilePic" src="https://via.placeholder.com/30" alt="Profile" class="w-8 h-8 rounded-full object-cover">
+                     <span id="headerLandlordName" class="font-medium text-gray-700">Loading...</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="flex-1 p-4 sm:p-8 overflow-y-auto w-full">
+        <div class="dashboard-container p-4 sm:p-6 space-y-6 w-full max-w-full sm:max-w-4xl mx-auto">
+
+            <!-- Your Properties Tab -->
+            <div id="your-properties-content" class="dashboard-card p-4 sm:p-6 tab-content w-full">
+                <h2 class="text-2xl font-bold mb-4 text-gray-800 flex items-center">
+                    <i class="fas fa-home mr-3 text-blue-500"></i> Your Properties
+                </h2>
+                <button id="addPropertyButton" class="mb-6 bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-lg shadow-md transition duration-300 ease-in-out flex items-center space-x-2">
+                    <i class="fas fa-plus"></i>
+                    <span>Add New Property</span>
+                </button>
+                <div id="landlordPropertiesList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full">
+                    <p class="text-center text-gray-500 col-span-full" id="loadingLandlordProperties">Loading your properties...</p>
+                    <p class="text-center text-gray-500 col-span-full hidden" id="noLandlordProperties">You have no properties listed yet.</p>
+                </div>
+            </div>
+
+            <!-- Payments Received Tab -->
+            <div id="paid-users-content" class="dashboard-card p-4 sm:p-6 tab-content hidden w-full">
+                <h2 class="text-2xl font-bold mb-4 text-gray-800 flex items-center">
+                    <i class="fas fa-money-check-alt mr-3 text-indigo-500"></i> Payments Received
+                </h2>
+                <div id="paidUsersList" class="overflow-x-auto">
+                    <table class="min-w-full bg-white rounded-lg shadow-sm">
+                        <thead class="bg-gray-100">
+                            <tr>
+                                <th class="py-3 px-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Property</th>
+                                <th class="py-3 px-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">User</th>
+                                <th class="py-3 px-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Amount</th>
+                                <th class="py-3 px-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Type</th>
+                                <th class="py-3 px-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="paymentsTableBody" class="divide-y divide-gray-200">
+                             <tr id="loadingPaymentsRow"><td colspan="5" class="text-center py-4 text-gray-500">Loading payments...</td></tr>
+                             <tr id="noPaymentsRow" class="hidden"><td colspan="5" class="text-center py-4 text-gray-500">No payments received yet.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Profile Tab -->
+<div id="profile-content" class="dashboard-card p-4 sm:p-6 tab-content hidden w-full">
+    <h2 class="text-2xl font-bold mb-6 text-gray-800 flex items-center">
+        <i class="fas fa-user-circle mr-3 text-blue-500"></i> Your Profile
+    </h2>
+    
+    <div class="flex flex-col md:flex-row gap-8 w-full">
+        <!-- Profile Picture Section -->
+        <div class="flex flex-col items-center md:w-1/3">
+            <div class="relative mb-4">
+                <img id="landlordProfileImage" src="https://via.placeholder.com/150" alt="Landlord Profile" 
+                     class="w-40 h-40 rounded-full object-cover border-4 border-blue-100 shadow-lg">
+                <div class="absolute bottom-2 right-2 bg-blue-500 text-white p-2 rounded-full shadow-md">
+                    <i class="fas fa-camera text-sm"></i>
+                </div>
+            </div>
+            <input type="file" id="landlordProfileImageInput" class="hidden" accept="image/*">
+            <button id="uploadLandlordProfileImageButton" 
+                    class="bg-blue-500 hover:bg-blue-600 text-white font-medium py-2 px-4 rounded-lg shadow transition duration-300 ease-in-out flex items-center space-x-2">
+                <i class="fas fa-upload"></i>
+                <span>Change Photo</span>
+            </button>
+        </div>
+        
+        <!-- Profile Details Section -->
+        <div class="flex-1">
+            <div class="bg-gray-50 rounded-xl p-1 mb-6">
+                <h3 class="text-lg font-semibold text-gray-700 mb-4 flex items-center">
+                    <i class="fas fa-info-circle mr-2 text-blue-500"></i> Personal Information
+                </h3>
+                
+                <ul class="space-y-4">
+                    <li class="flex items-start p-3 rounded-lg hover:bg-white transition-colors duration-200">
+                        <div class="bg-blue-100 p-2 rounded-lg mr-4">
+                            <i class="fas fa-user text-blue-600"></i>
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-sm font-medium text-gray-500">Full Name</p>
+                            <p id="profileName" class="text-gray-800 font-medium">Loading...</p>
+                        </div>
+                    </li>
+                    
+                    <li class="flex items-start p-3 rounded-lg hover:bg-white transition-colors duration-200">
+                        <div class="bg-blue-100 p-2 rounded-lg mr-4">
+                            <i class="fas fa-envelope text-blue-600"></i>
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-sm font-medium text-gray-500">Email Address</p>
+                            <p id="profileEmail" class="text-gray-800 font-medium">Loading...</p>
+                        </div>
+                    </li>
+                    
+                    <li class="flex items-start p-3 rounded-lg hover:bg-white transition-colors duration-200">
+                        <div class="bg-blue-100 p-2 rounded-lg mr-4">
+                            <i class="fas fa-phone text-blue-600"></i>
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-sm font-medium text-gray-500">Phone Number</p>
+                            <p id="profilePhoneNumber" class="text-gray-800 font-medium">Loading...</p>
+                        </div>
+                    </li>
+                    
+                    <li class="flex items-start p-3 rounded-lg hover:bg-white transition-colors duration-200">
+                        <div class="bg-blue-100 p-2 rounded-lg mr-4">
+                            <i class="fas fa-user-tie text-blue-600"></i>
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-sm font-medium text-gray-500">Registered by Agent</p>
+                            <p id="profileRegisteredByAgent" class="text-gray-800 font-medium">Loading...</p>
+                        </div>
+                    </li>
+                    
+                    <li class="flex items-start p-3 rounded-lg hover:bg-white transition-colors duration-200">
+                        <div class="bg-blue-100 p-2 rounded-lg mr-4">
+                            <i class="fas fa-calendar-alt text-blue-600"></i>
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-sm font-medium text-gray-500">Registration Date</p>
+                            <p id="profileRegistrationDate" class="text-gray-800 font-medium">Loading...</p>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div class="flex flex-col sm:flex-row gap-4 mt-8">
+                <button id="editProfileButton" 
+                        class="bg-blue-500 hover:bg-blue-600 text-white font-medium py-3 px-6 rounded-lg shadow transition duration-300 ease-in-out flex items-center justify-center space-x-2 flex-1">
+                    <i class="fas fa-edit"></i>
+                    <span>Edit Profile</span>
+                </button>
+                <button id="logoutButton" 
+                        class="bg-red-500 hover:bg-red-600 text-white font-medium py-3 px-6 rounded-lg shadow transition duration-300 ease-in-out flex items-center justify-center space-x-2 flex-1">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+        
+
+           
+        </div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <div class="bg-white border-t border-gray-200 p-0 flex justify-around items-center text-gray-500 text-xl shadow-lg sticky bottom-0 z-20">
+        <button class="tab-button flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600 active" data-tab="your-properties">
+            <i class="fas fa-home"></i>
+            <span class="text-xs mt-1">Properties</span>
+        </button>
+        <button class="tab-button flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600" data-tab="paid-users">
+            <i class="fas fa-money-check-alt"></i>
+            <span class="text-xs mt-1">Payments</span>
+        </button>
+      
+        <button class="tab-button flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600" data-tab="profile">
+            <i class="fas fa-user"></i>
+            <span class="text-xs mt-1">Profile</span>
+        </button>
+    </div>
+
+    <!-- Add Property Modal -->
+    <div id="addPropertyModal" class="fixed inset-0 hidden modal-overlay">
+        <div class="bg-white rounded-lg shadow-xl p-8 m-4 max-w-lg w-full modal-content relative max-h-[90vh] overflow-y-auto">
+            <button id="closeAddPropertyModalButton" class="absolute top-4 right-4 text-gray-500 hover:text-gray-700 text-2xl font-bold">&times;</button>
+            <h3 class="text-2xl font-bold mb-6 text-gray-800">Add New Property</h3>
+            <form id="addPropertyForm" class="space-y-4">
+                <div>
+                    <label for="propertyTitle" class="block text-sm font-medium text-gray-700 mb-1">Property Title</label>
+                    <input type="text" id="propertyTitle" name="title" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" required />
+                </div>
+                <div>
+                    <label for="propertyDescription" class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                    <textarea id="propertyDescription" name="description" rows="3" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" required></textarea>
+                </div>
+                <div>
+                    <label for="propertyPrice" class="block text-sm font-medium text-gray-700 mb-1">Price (Naira)</label>
+                    <input type="number" id="propertyPrice" name="price" min="0" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" required />
+                </div>
+                <div>
+                    <label for="propertyType" class="block text-sm font-medium text-gray-700 mb-1">For</label>
+                    <select id="propertyType" name="type" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" required>
+                        <option value="">Select option</option>
+                        <option value="rent">Rent</option>
+                        <option value="buy">Sales</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="propertyLocation" class="block text-sm font-medium text-gray-700 mb-1">Location</label>
+                    <input type="text" id="propertyLocation" name="location" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" required />
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Property Images (Max 3)</label>
+                    <input type="file" id="propertyImageInput" class="hidden" accept="image/*" multiple>
+                    <button type="button" id="selectImagesButton" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded-lg shadow-sm transition duration-300 ease-in-out">
+                        Select Images
+                    </button>
+                    <div id="imagePreviewsContainer" class="mt-4 flex flex-wrap gap-3"></div>
+                    <p class="text-sm text-red-600 mt-2 hidden" id="imageError">Please upload between 1 and 3 images.</p>
+                </div>
+                <div class="flex justify-end pt-4">
+                    <button type="submit" id="addPropertySubmit" class="bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-5 rounded-lg shadow-md transition duration-300 ease-in-out">
+                        Add Property
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Property Modal -->
+    <div id="editPropertyModal" class="fixed inset-0 hidden modal-overlay">
+        <div class="bg-white rounded-lg shadow-xl p-8 m-4 max-w-lg w-full modal-content relative max-h-[90vh] overflow-y-auto">
+            <button id="closeEditPropertyModalButton" class="absolute top-4 right-4 text-gray-500 hover:text-gray-700 text-2xl font-bold">&times;</button>
+            <h3 class="text-2xl font-bold mb-6 text-gray-800">Edit Property</h3>
+            <form id="editPropertyForm" class="space-y-4">
+                <input type="hidden" id="editPropertyId" name="propertyId">
+                <div>
+                    <label for="editPropertyTitle" class="block text-sm font-medium text-gray-700 mb-1">Property Title</label>
+                    <input type="text" id="editPropertyTitle" name="title" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" required />
+                </div>
+                <div>
+                    <label for="editPropertyDescription" class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                    <textarea id="editPropertyDescription" name="description" rows="3" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" required></textarea>
+                </div>
+                <div>
+                    <label for="editPropertyPrice" class="block text-sm font-medium text-gray-700 mb-1">Price (Naira)</label>
+                    <input type="number" id="editPropertyPrice" name="price" min="0" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" required />
+                </div>
+                <div>
+                    <label for="editPropertyType" class="block text-sm font-medium text-gray-700 mb-1">For</label>
+                    <select id="editPropertyType" name="type" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" required>
+                        <option value="rent">Rent</option>
+                        <option value="buy">Buy</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="editPropertyLocation" class="block text-sm font-medium text-gray-700 mb-1">Location</label>
+                    <input type="text" id="editPropertyLocation" name="location" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" required />
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Property Images (Max 3)</label>
+                    <input type="file" id="editPropertyImageInput" class="hidden" accept="image/*" multiple>
+                    <button type="button" id="editSelectImagesButton" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded-lg shadow-sm transition duration-300 ease-in-out">
+                        Select Images
+                    </button>
+                    <div id="editImagePreviewsContainer" class="mt-4 flex flex-wrap gap-3"></div>
+                     <p class="text-sm text-red-600 mt-2 hidden" id="editImageError">Please upload between 1 and 3 images.</p>
+                </div>
+                <div class="flex justify-end pt-4">
+                    <button type="submit" id="editPropertySubmit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-5 rounded-lg shadow-md transition duration-300 ease-in-out">
+                        Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Profile Modal -->
+    <div id="editProfileModal" class="fixed inset-0 hidden modal-overlay">
+        <div class="bg-white rounded-lg shadow-xl p-8 m-4 max-w-md w-full modal-content relative">
+            <button id="closeEditProfileModalButton" class="absolute top-4 right-4 text-gray-500 hover:text-gray-700 text-2xl font-bold">&times;</button>
+            <h3 class="text-2xl font-bold mb-6 text-gray-800">Edit Your Profile</h3>
+            <form id="editProfileForm" class="space-y-4">
+                <div>
+                    <label for="modalName" class="block text-sm font-medium text-gray-700 mb-1">Name</label>
+                    <input type="text" id="modalName" name="name" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
+                </div>
+                <div>
+                    <label for="modalEmail" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                    <input type="email" id="modalEmail" name="email" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" readonly />
+                </div>
+                <div>
+                    <label for="modalPhoneNumber" class="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
+                    <input type="tel" id="modalPhoneNumber" name="phoneNumber" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
+                </div>
+                <div class="flex justify-end pt-4">
+                    <button type="button" id="saveProfileChangesButton" class="bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-5 rounded-lg shadow-md transition duration-300 ease-in-out">
+                        Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+<script>
+    // Firebase Configuration
+    const firebaseConfig = {
+        apiKey: "AIzaSyAXsq9svDEd56Ce5noPtIMDueLnyW6Zkxw",
+        authDomain: "dnest-realestate.firebaseapp.com",
+        databaseURL: "https://dnest-realestate-default-rtdb.firebaseio.com",
+        projectId: "dnest-realestate",
+        storageBucket: "dnest-realestate.firebasestorage.app",
+        messagingSenderId: "10019341610",
+        appId: "1:10019341610:web:3bb8ea2af06351db7b4a53"
+    };
+
+    // Initialize Firebase
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const database = firebase.database();
+
+    // --- DOM Elements ---
+    const tabButtons = document.querySelectorAll('.tab-button');
+    const tabContents = document.querySelectorAll('.tab-content');
+
+    // Your Properties Tab
+    const addPropertyButton = document.getElementById('addPropertyButton');
+    const landlordPropertiesList = document.getElementById('landlordPropertiesList');
+    const loadingLandlordProperties = document.getElementById('loadingLandlordProperties');
+    const noLandlordProperties = document.getElementById('noLandlordProperties');
+
+    // Add/Edit Property Modals
+    const addPropertyModal = document.getElementById('addPropertyModal');
+    const closeAddPropertyModalButton = document.getElementById('closeAddPropertyModalButton');
+    const addPropertyForm = document.getElementById('addPropertyForm');
+    const propertyImageInput = document.getElementById('propertyImageInput');
+    const selectImagesButton = document.getElementById('selectImagesButton');
+    const imagePreviewsContainer = document.getElementById('imagePreviewsContainer');
+    const imageError = document.getElementById('imageError');
+
+    const editPropertyModal = document.getElementById('editPropertyModal');
+    const closeEditPropertyModalButton = document.getElementById('closeEditPropertyModalButton');
+    const editPropertyForm = document.getElementById('editPropertyForm');
+    const editPropertyIdInput = document.getElementById('editPropertyId');
+    const editPropertyImageInput = document.getElementById('editPropertyImageInput');
+    const editSelectImagesButton = document.getElementById('editSelectImagesButton');
+    const editImagePreviewsContainer = document.getElementById('editImagePreviewsContainer');
+    const editImageError = document.getElementById('editImageError');
+
+    let selectedFiles = [];
+    let editSelectedFiles = [];
+
+    // Paid Users Tab
+    const paymentsTableBody = document.getElementById('paymentsTableBody');
+    const loadingPaymentsRow = document.getElementById('loadingPaymentsRow');
+    const noPaymentsRow = document.getElementById('noPaymentsRow');
+
+    // Profile Tab
+    const landlordProfileImage = document.getElementById('landlordProfileImage');
+    const landlordProfileImageInput = document.getElementById('landlordProfileImageInput');
+    const uploadLandlordProfileImageButton = document.getElementById('uploadLandlordProfileImageButton');
+    const profileName = document.getElementById('profileName');
+    const profileEmail = document.getElementById('profileEmail');
+    const profilePhoneNumber = document.getElementById('profilePhoneNumber');
+    const profileRegisteredByAgent = document.getElementById('profileRegisteredByAgent');
+    const profileRegistrationDate = document.getElementById('profileRegistrationDate');
+    const editProfileButton = document.getElementById('editProfileButton');
+    const logoutButton = document.getElementById('logoutButton');
+
+    const editProfileModal = document.getElementById('editProfileModal');
+    const closeEditProfileModalButton = document.getElementById('closeEditProfileModalButton');
+    const modalName = document.getElementById('modalName');
+    const modalEmail = document.getElementById('modalEmail');
+    const modalPhoneNumber = document.getElementById('modalPhoneNumber');
+    const saveProfileChangesButton = document.getElementById('saveProfileChangesButton');
+
+    // Header Profile Pic
+    const headerProfilePic = document.getElementById('headerProfilePic');
+    const headerLandlordName = document.getElementById('headerLandlordName');
+
+    let currentLandlordId = null;
+    let registeredByAgentId = null;
+
+    // --- Utility Functions ---
+    function showToast(message, type = 'success') {
+        const toast = document.createElement('div');
+        toast.className = `fixed bottom-5 right-5 p-4 rounded-lg shadow-lg text-white z-[1001] ${type === 'success' ? 'bg-green-500' : 'bg-red-500'}`;
+        toast.textContent = message;
+        document.body.appendChild(toast);
+        setTimeout(() => {
+            toast.remove();
+        }, 3000);
+    }
+
+    function showModal(modalElement) {
+        modalElement.classList.remove('hidden');
+    }
+
+    function hideModal(modalElement) {
+        modalElement.classList.add('hidden');
+    }
+
+    function convertFileToBase64(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = error => reject(error);
+            reader.readAsDataURL(file);
+        });
+    }
+
+    function displayImagePreviews(files, containerElement, isEdit = false) {
+        containerElement.innerHTML = '';
+        if (files.length === 0) return;
+
+        files.forEach(file => {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const imgContainer = document.createElement('div');
+                imgContainer.className = 'relative group';
+
+                const img = document.createElement('img');
+                img.src = e.target.result;
+                img.className = 'image-preview';
+                imgContainer.appendChild(img);
+
+                const removeButton = document.createElement('button');
+                removeButton.innerHTML = '&times;';
+                removeButton.className = 'absolute top-0 right-0 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm opacity-0 group-hover:opacity-100 transition-opacity duration-200';
+                removeButton.onclick = () => {
+                    if (isEdit) {
+                        editSelectedFiles = editSelectedFiles.filter(f => f !== file);
+                        displayImagePreviews(editSelectedFiles, editImagePreviewsContainer, true);
+                        checkImageCount(editSelectedFiles.length, true);
+                    } else {
+                        selectedFiles = selectedFiles.filter(f => f !== file);
+                        displayImagePreviews(selectedFiles, imagePreviewsContainer);
+                        checkImageCount(selectedFiles.length);
+                    }
+                };
+                imgContainer.appendChild(removeButton);
+                containerElement.appendChild(imgContainer);
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    function checkImageCount(count, isEdit = false) {
+        const errorElement = isEdit ? editImageError : imageError;
+        if (count === 0 || count > 3) {
+            errorElement.classList.remove('hidden');
+            return false;
+        } else {
+            errorElement.classList.add('hidden');
+            return true;
+        }
+    }
+
+    function setButtonLoading(buttonId, isLoading) {
+        const button = document.getElementById(buttonId);
+        if (!button) return;
+        
+        if (isLoading) {
+            button.disabled = true;
+            button.classList.add('btn-loading');
+        } else {
+            button.disabled = false;
+            button.classList.remove('btn-loading');
+        }
+    }
+
+    // --- Authentication and Data Loading ---
+    auth.onAuthStateChanged(async (user) => {
+        if (user) {
+            currentLandlordId = user.uid;
+            console.log("Landlord logged in:", currentLandlordId);
+            
+            const userRef = database.ref('users/' + currentLandlordId);
+            userRef.once('value', async (snapshot) => {
+                const userData = snapshot.val();
+                console.log("User data:", userData); // Debug log
+                
+                // Check if user is a landlord based on role field
+                if (userData && userData.role === 'landlord') {
+                    console.log("User is a landlord.");
+                    
+                    // Get the registeredByAgentId from user data
+                    registeredByAgentId = userData.registeredByAgentId || null;
+                    console.log("Registered by agent ID:", registeredByAgentId);
+                    
+                    displayLandlordProfile(userData);
+                    fetchLandlordProperties();
+                    fetchPaymentsReceived();
+                    
+                    // Activate the "Your Properties" tab by default
+                    document.querySelector('.tab-button[data-tab="your-properties"]').click();
+                } else {
+                    alert("Access denied. You are not a landlord.");
+                    auth.signOut();
+                    window.location.href = 'login.html';
+                }
+            });
+
+        } else {
+            console.log("No landlord logged in. Redirecting to login.");
+            window.location.href = 'login.html';
+        }
+    });
+
+    async function displayLandlordProfile(userData) {
+        profileName.textContent = userData.username || userData.name || 'N/A';
+        profileEmail.textContent = userData.email || 'N/A';
+        profilePhoneNumber.textContent = userData.phoneNumber || 'N/A';
+        profileRegistrationDate.textContent = userData.createdAt ? new Date(userData.createdAt).toLocaleDateString() : 'N/A';
+
+        // Fetch agent name using registeredByAgentId
+        if (userData.registeredByAgentId) {
+            const agentRef = database.ref('users/' + userData.registeredByAgentId);
+            agentRef.once('value', (snapshot) => {
+                const agentData = snapshot.val();
+                profileRegisteredByAgent.textContent = agentData ? (agentData.username || agentData.name) : 'Unknown Agent';
+            }).catch(error => {
+                console.error("Error fetching agent details:", error);
+                profileRegisteredByAgent.textContent = 'Error fetching agent';
+            });
+        } else {
+            profileRegisteredByAgent.textContent = 'Not registered by an agent';
+        }
+
+        if (userData.profileImageBase64 || userData.profilePic) {
+            const profileImage = userData.profileImageBase64 || userData.profilePic;
+            landlordProfileImage.src = profileImage;
+            headerProfilePic.src = profileImage;
+        } else {
+            landlordProfileImage.src = "https://via.placeholder.com/150";
+            headerProfilePic.src = "https://via.placeholder.com/30";
+        }
+        headerLandlordName.textContent = userData.username || userData.name || 'Landlord';
+    }
+
+    // --- Property Management ---
+    function fetchLandlordProperties() {
+        loadingLandlordProperties.classList.remove('hidden');
+        landlordPropertiesList.innerHTML = '';
+
+        const propertiesRef = database.ref('properties');
+        propertiesRef.orderByChild('landlordId').equalTo(currentLandlordId).on('value', (snapshot) => {
+            loadingLandlordProperties.classList.add('hidden');
+            if (snapshot.exists()) {
+                noLandlordProperties.classList.add('hidden');
+                snapshot.forEach((childSnapshot) => {
+                    const property = childSnapshot.val();
+                    property.id = childSnapshot.key;
+                    displayPropertyCard(property);
+                });
+            } else {
+                noLandlordProperties.classList.remove('hidden');
+            }
+        }, (error) => {
+            console.error("Error fetching landlord properties:", error);
+            loadingLandlordProperties.classList.add('hidden');
+            noLandlordProperties.classList.remove('hidden');
+            noLandlordProperties.textContent = "Error loading properties.";
+        });
+    }
+
+    function displayPropertyCard(property) {
+        const card = document.createElement('div');
+        card.className = 'dashboard-card overflow-hidden flex flex-col relative';
+        
+        // Get first image or placeholder
+        const firstImage = property.images && Object.values(property.images)[0] 
+            ? Object.values(property.images)[0] 
+            : 'https://via.placeholder.com/400x300?text=No+Image';
+            
+        card.innerHTML = `
+            <div class="relative h-48 w-full bg-gray-200 overflow-hidden">
+                <img src="${firstImage}" 
+                     alt="${property.title}" class="w-full h-full object-cover">
+                <span class="absolute top-2 left-2 bg-blue-500 text-white text-xs font-semibold px-2 py-1 rounded-full">${property.type === 'rent' ? 'For Rent' : 'For Sale'}</span>
+            </div>
+            <div class="p-4 flex-1 flex flex-col">
+                <h3 class="text-xl font-semibold text-gray-800 mb-2">${property.title}</h3>
+                <p class="text-gray-600 text-sm mb-2 line-clamp-3">${property.description}</p>
+                <p class="text-lg font-bold text-green-600 mb-2">N${new Intl.NumberFormat().format(property.price)}</p>
+                <p class="text-gray-500 text-sm flex items-center mb-4">
+                    <i class="fas fa-map-marker-alt mr-2"></i> ${property.location}
+                </p>
+                <div class="flex-grow"></div>
+                <div class="flex space-x-2 mt-4">
+                    <button class="edit-property-btn bg-yellow-500 hover:bg-yellow-600 text-white font-semibold py-2 px-4 rounded-lg text-sm transition duration-300 ease-in-out flex-1" data-property-id="${property.id}">
+                        <i class="fas fa-edit"></i> Edit
+                    </button>
+                    <button class="delete-property-btn bg-red-500 hover:bg-red-600 text-white font-semibold py-2 px-4 rounded-lg text-sm transition duration-300 ease-in-out flex-1" data-property-id="${property.id}">
+                        <i class="fas fa-trash-alt"></i> Delete
+                    </button>
+                </div>
+            </div>
+        `;
+        landlordPropertiesList.appendChild(card);
+
+        // Add event listeners for edit/delete buttons
+        card.querySelector('.edit-property-btn').addEventListener('click', (e) => openEditPropertyModal(e.currentTarget.dataset.propertyId));
+        card.querySelector('.delete-property-btn').addEventListener('click', (e) => deleteProperty(e.currentTarget.dataset.propertyId));
+    }
+
+    // --- Add Property Logic ---
+    selectImagesButton.addEventListener('click', () => {
+        propertyImageInput.click();
+    });
+
+    propertyImageInput.addEventListener('change', (event) => {
+        selectedFiles = Array.from(event.target.files).slice(0, 3);
+        displayImagePreviews(selectedFiles, imagePreviewsContainer);
+        checkImageCount(selectedFiles.length);
+    });
+
+    addPropertyForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        if (!checkImageCount(selectedFiles.length)) {
+            showToast("Please upload 1 to 3 images.", "error");
+            return;
+        }
+
+        setButtonLoading('addPropertySubmit', true);
+
+        const title = document.getElementById('propertyTitle').value;
+        const description = document.getElementById('propertyDescription').value;
+        const price = parseFloat(document.getElementById('propertyPrice').value);
+        const type = document.getElementById('propertyType').value;
+        const location = document.getElementById('propertyLocation').value;
+
+        try {
+            const propertyImages = {};
+            for (let i = 0; i < selectedFiles.length; i++) {
+                propertyImages[`image${i + 1}`] = await convertFileToBase64(selectedFiles[i]);
+            }
+
+            const newProperty = {
+                landlordId: currentLandlordId,
+                agentId: registeredByAgentId, // Use the registeredByAgentId from user data
+                title,
+                description,
+                price,
+                type,
+                location,
+                images: propertyImages,
+                status: 'available',
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString()
+            };
+
+            console.log("Adding property with agentId:", registeredByAgentId); // Debug log
+            await database.ref('properties').push(newProperty);
+            showToast("Property added successfully!");
+            addPropertyForm.reset();
+            selectedFiles = [];
+            imagePreviewsContainer.innerHTML = '';
+            hideModal(addPropertyModal);
+        } catch (error) {
+            console.error("Error adding property:", error);
+            showToast("Error adding property: " + error.message, "error");
+        } finally {
+            setButtonLoading('addPropertySubmit', false);
+        }
+    });
+
+    // --- Edit Property Logic ---
+    async function openEditPropertyModal(propertyId) {
+        const propertyRef = database.ref('properties/' + propertyId);
+        const snapshot = await propertyRef.once('value');
+        const property = snapshot.val();
+
+        if (property) {
+            editPropertyIdInput.value = propertyId;
+            document.getElementById('editPropertyTitle').value = property.title;
+            document.getElementById('editPropertyDescription').value = property.description;
+            document.getElementById('editPropertyPrice').value = property.price;
+            document.getElementById('editPropertyType').value = property.type;
+            document.getElementById('editPropertyLocation').value = property.location;
+
+            // Populate image previews
+            editSelectedFiles = [];
+            editImagePreviewsContainer.innerHTML = '';
+            if (property.images) {
+                Object.values(property.images).forEach(base64Image => {
+                    if (base64Image) {
+                        // Create a dummy file object for existing images
+                        const dummyFile = { 
+                            isExisting: true, 
+                            base64: base64Image,
+                            name: 'existing_image'
+                        };
+                        editSelectedFiles.push(dummyFile);
+                        
+                        const imgContainer = document.createElement('div');
+                        imgContainer.className = 'relative group';
+
+                        const img = document.createElement('img');
+                        img.src = base64Image;
+                        img.className = 'image-preview';
+                        imgContainer.appendChild(img);
+
+                        const removeButton = document.createElement('button');
+                        removeButton.innerHTML = '&times;';
+                        removeButton.className = 'absolute top-0 right-0 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm opacity-0 group-hover:opacity-100 transition-opacity duration-200';
+                        removeButton.onclick = () => {
+                            editSelectedFiles = editSelectedFiles.filter(f => f.base64 !== base64Image);
+                            displayEditImagePreviews();
+                            checkImageCount(editSelectedFiles.length, true);
+                        };
+                        imgContainer.appendChild(removeButton);
+                        editImagePreviewsContainer.appendChild(imgContainer);
+                    }
+                });
+                checkImageCount(editSelectedFiles.length, true);
+            } else {
+                checkImageCount(0, true);
+            }
+            showModal(editPropertyModal);
+        }
+    }
+
+    function displayEditImagePreviews() {
+        editImagePreviewsContainer.innerHTML = '';
+        editSelectedFiles.forEach(file => {
+            const imgContainer = document.createElement('div');
+            imgContainer.className = 'relative group';
+
+            const img = document.createElement('img');
+            img.src = file.base64 || URL.createObjectURL(file);
+            img.className = 'image-preview';
+            imgContainer.appendChild(img);
+
+            const removeButton = document.createElement('button');
+            removeButton.innerHTML = '&times;';
+            removeButton.className = 'absolute top-0 right-0 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm opacity-0 group-hover:opacity-100 transition-opacity duration-200';
+            removeButton.onclick = () => {
+                editSelectedFiles = editSelectedFiles.filter(f => f !== file);
+                displayEditImagePreviews();
+                checkImageCount(editSelectedFiles.length, true);
+            };
+            imgContainer.appendChild(removeButton);
+            editImagePreviewsContainer.appendChild(imgContainer);
+        });
+    }
+
+    editSelectImagesButton.addEventListener('click', () => {
+        editPropertyImageInput.click();
+    });
+
+    editPropertyImageInput.addEventListener('change', (event) => {
+        const newFiles = Array.from(event.target.files).slice(0, 3);
+        editSelectedFiles = [...editSelectedFiles, ...newFiles].slice(0, 3);
+        displayEditImagePreviews();
+        checkImageCount(editSelectedFiles.length, true);
+    });
+
+    editPropertyForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        if (!checkImageCount(editSelectedFiles.length, true)) {
+            showToast("Please upload 1 to 3 images.", "error");
+            return;
+        }
+
+        setButtonLoading('editPropertySubmit', true);
+
+        const propertyId = editPropertyIdInput.value;
+        const title = document.getElementById('editPropertyTitle').value;
+        const description = document.getElementById('editPropertyDescription').value;
+        const price = parseFloat(document.getElementById('editPropertyPrice').value);
+        const type = document.getElementById('editPropertyType').value;
+        const location = document.getElementById('editPropertyLocation').value;
+
+        try {
+            const updatedImages = {};
+            
+            // Process images
+            for (let i = 0; i < editSelectedFiles.length; i++) {
+                const file = editSelectedFiles[i];
+                if (file.isExisting) {
+                    // Use existing base64 image
+                    updatedImages[`image${i + 1}`] = file.base64;
+                } else {
+                    // Convert new file to base64
+                    updatedImages[`image${i + 1}`] = await convertFileToBase64(file);
+                }
+            }
+
+            const updates = {
+                title,
+                description,
+                price,
+                type,
+                location,
+                images: updatedImages,
+                updatedAt: new Date().toISOString()
+            };
+
+            await database.ref('properties/' + propertyId).update(updates);
+            showToast("Property updated successfully!");
+            hideModal(editPropertyModal);
+        } catch (error) {
+            console.error("Error updating property:", error);
+            showToast("Error updating property: " + error.message, "error");
+        } finally {
+            setButtonLoading('editPropertySubmit', false);
+        }
+    });
+
+    // --- Delete Property Logic ---
+    async function deleteProperty(propertyId) {
+        if (confirm("Are you sure you want to delete this property? This action cannot be undone.")) {
+            try {
+                await database.ref('properties/' + propertyId).remove();
+                showToast("Property deleted successfully!");
+            } catch (error) {
+                console.error("Error deleting property:", error);
+                showToast("Error deleting property: " + error.message, "error");
+            }
+        }
+    }
+
+    // --- Payments Received ---
+    function fetchPaymentsReceived() {
+        loadingPaymentsRow.classList.remove('hidden');
+        noPaymentsRow.classList.add('hidden');
+        paymentsTableBody.innerHTML = '';
+
+        const paymentsRef = database.ref('payments');
+        paymentsRef.on('value', async (snapshot) => {
+            const allPayments = snapshot.val();
+            if (!allPayments) {
+                loadingPaymentsRow.classList.add('hidden');
+                noPaymentsRow.classList.remove('hidden');
+                return;
+            }
+
+            const landlordPropertiesSnapshot = await database.ref('properties').orderByChild('landlordId').equalTo(currentLandlordId).once('value');
+            const landlordPropertyIds = {};
+            landlordPropertiesSnapshot.forEach(child => {
+                landlordPropertyIds[child.key] = true;
+            });
+
+            const filteredPayments = Object.entries(allPayments).filter(([paymentId, payment]) => {
+                return landlordPropertyIds[payment.propertyId];
+            });
+
+            if (filteredPayments.length > 0) {
+                loadingPaymentsRow.classList.add('hidden');
+                noPaymentsRow.classList.add('hidden');
+                
+                const paymentDetailsPromises = filteredPayments.map(async ([paymentId, payment]) => {
+                    const userSnapshot = await database.ref('users/' + payment.userId).once('value');
+                    const userData = userSnapshot.val();
+                    const propertySnapshot = await database.ref('properties/' + payment.propertyId).once('value');
+                    const propertyData = propertySnapshot.val();
+
+                    return {
+                        ...payment,
+                        id: paymentId,
+                        userName: userData ? (userData.username || userData.name) : 'Unknown User',
+                        propertyName: propertyData ? propertyData.title : 'Unknown Property'
+                    };
+                });
+
+                const detailedPayments = await Promise.all(paymentDetailsPromises);
+                detailedPayments.sort((a, b) => new Date(b.paymentDate || b.date) - new Date(a.paymentDate || a.date));
+
+                detailedPayments.forEach(payment => {
+                    const row = document.createElement('tr');
+                    row.className = 'border-b hover:bg-gray-50';
+                    row.innerHTML = `
+                        <td class="py-3 px-4 text-gray-800">${payment.propertyName}</td>
+                        <td class="py-3 px-4 text-gray-800">${payment.userName}</td>
+                        <td class="py-3 px-4 text-green-600 font-semibold">N${new Intl.NumberFormat().format(payment.amount)}</td>
+                        <td class="py-3 px-4 text-gray-800 capitalize">${(payment.type || '').replace('_', ' ')}</td>
+                        <td class="py-3 px-4 text-gray-600">${new Date(payment.paymentDate || payment.date).toLocaleDateString()}</td>
+                    `;
+                    paymentsTableBody.appendChild(row);
+                });
+            } else {
+                loadingPaymentsRow.classList.add('hidden');
+                noPaymentsRow.classList.remove('hidden');
+            }
+        }, (error) => {
+            console.error("Error fetching payments:", error);
+            loadingPaymentsRow.classList.add('hidden');
+            noPaymentsRow.classList.remove('hidden');
+            noPaymentsRow.textContent = "Error loading payments.";
+        });
+    }
+
+    // --- Profile Picture Upload ---
+    uploadLandlordProfileImageButton.addEventListener('click', () => {
+        landlordProfileImageInput.click();
+    });
+
+    landlordProfileImageInput.addEventListener('change', async (event) => {
+        const file = event.target.files[0];
+        if (file) {
+            try {
+                const base64Image = await convertFileToBase64(file);
+                await database.ref('users/' + currentLandlordId).update({ 
+                    profileImageBase64: base64Image,
+                    profilePic: base64Image 
+                });
+                landlordProfileImage.src = base64Image;
+                headerProfilePic.src = base64Image;
+                showToast("Profile picture updated successfully!");
+            } catch (error) {
+                console.error("Error uploading profile picture:", error);
+                showToast("Error uploading picture: " + error.message, "error");
+            }
+        }
+    });
+
+    // --- Edit Profile Logic ---
+    editProfileButton.addEventListener('click', () => {
+        modalName.value = profileName.textContent;
+        modalEmail.value = profileEmail.textContent;
+        modalPhoneNumber.value = profilePhoneNumber.textContent;
+        showModal(editProfileModal);
+    });
+
+    closeEditProfileModalButton.addEventListener('click', () => {
+        hideModal(editProfileModal);
+    });
+
+    saveProfileChangesButton.addEventListener('click', async () => {
+        const newName = modalName.value;
+        const newPhoneNumber = modalPhoneNumber.value;
+
+        try {
+            await database.ref('users/' + currentLandlordId).update({
+                username: newName,
+                name: newName,
+                phoneNumber: newPhoneNumber,
+            });
+            showToast("Profile updated successfully!");
+            hideModal(editProfileModal);
+            // Re-display updated profile info
+            const userRef = database.ref('users/' + currentLandlordId);
+            userRef.once('value', (snapshot) => {
+                const userData = snapshot.val();
+                displayLandlordProfile(userData);
+            });
+        } catch (error) {
+            console.error("Error updating profile:", error);
+            showToast("Error updating profile: " + error.message, "error");
+        }
+    });
+
+    // --- Logout ---
+    logoutButton.addEventListener('click', async () => {
+        try {
+            await auth.signOut();
+            showToast("Logged out successfully!");
+            window.location.href = 'login.html';
+        } catch (error) {
+            console.error("Error logging out:", error);
+            showToast("Error logging out: " + error.message, "error");
+        }
+    });
+
+    // --- Modal Close Listeners ---
+    closeAddPropertyModalButton.addEventListener('click', () => {
+        hideModal(addPropertyModal);
+        addPropertyForm.reset();
+        selectedFiles = [];
+        imagePreviewsContainer.innerHTML = '';
+        imageError.classList.add('hidden');
+    });
+
+    closeEditPropertyModalButton.addEventListener('click', () => {
+        hideModal(editPropertyModal);
+        editPropertyForm.reset();
+        editSelectedFiles = [];
+        editImagePreviewsContainer.innerHTML = '';
+        editImageError.classList.add('hidden');
+    });
+
+    // --- Tab Navigation ---
+    tabButtons.forEach(button => {
+        button.addEventListener('click', () => {
+            const targetTab = button.dataset.tab;
+
+            // Deactivate all buttons and hide all content
+            tabButtons.forEach(btn => btn.classList.remove('active'));
+            tabContents.forEach(content => content.classList.add('hidden'));
+
+            // Activate clicked button and show target content
+            button.classList.add('active');
+            document.getElementById(targetTab + '-content').classList.remove('hidden');
+        });
+    });
+
+    // Automatically open "Add Property" modal
+    addPropertyButton.addEventListener('click', () => {
+        showModal(addPropertyModal);
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dnest | Property Management System</title>
+
+    <meta name="description" content="Dnest offers a comprehensive property management system for landlords, tenants, clients, and agents. Streamline rent collection, maintenance, property listings, and more." />
+    <meta name="keywords" content="property management, real estate, Dnest, landlord, tenant, agent, client, rent, maintenance, property listings, home buying, hotel booking" />
+    <meta name="author" content="Dnest Team" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://dnest-property-org.pages.dev/img/breadcromb.jpg" /> <meta property="og:title" content="Dnest | Your All-in-One Property Management Solution" />
+    <meta property="og:description" content="Dnest offers a comprehensive property management system for landlords, tenants, clients, and agents. Streamline rent collection, maintenance, property listings, and more." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://dnest-property-org.pages.dev/img/breadcromb.jpg" /> <meta property="og:image" content="https://dnest-property-org.pages.dev/img/breadcromb.jpg" /> <meta property="og:site_name" content="Dnest" />
+    <meta property="og:locale" content="en_US" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@yourtwitterhandle" /> <meta name="twitter:creator" content="@yourtwitterhandle" /> <meta name="twitter:title" content="Dnest | Your All-in-One Property Management Solution" />
+    <meta name="twitter:description" content="Dnest offers a comprehensive property management system for landlords, tenants, clients, and agents. Streamline rent collection, maintenance, property listings, and more." />
+    <meta name="twitter:image" content="https://dnest-property-org.pages.dev/img/breadcromb.jpg" /> <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/framer-motion/dist/framer-motion.umd.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+      .fade-up {
+        opacity: 0;
+        transform: translateY(20px);
+        animation: fadeUp 0.8s ease-out forwards;
+      }
+      @keyframes fadeUp {
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7); /* Dark semi-transparent background */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000; /* Ensure it's on top */
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+        .modal-overlay.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Modal Content */
+        .modal-content {
+            max-width: 800px;
+            width: 90%; /* Responsive width */
+            background-color: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2); /* Stronger shadow for modal */
+            padding: 40px;
+            text-align: center;
+            position: relative;
+            transform: translateY(-50px); /* Initial subtle animation */
+            transition: transform 0.3s ease;
+        }
+        .modal-overlay.open .modal-content {
+            transform: translateY(0);
+        }
+
+        /* Close Button */
+        .close-button {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: none;
+            border: none;
+            font-size: 1.8rem;
+            color: #4a5568;
+            cursor: pointer;
+            transition: color 0.2s ease;
+        }
+        .close-button:hover {
+            color: #e53e3e; /* Red on hover */
+        }
+
+      strong {
+            color: #2b6cb0; /* Highlight for important text */
+        }
+
+        /* Typewriter effect */
+        .typewriter-text {
+            display: inline-block; /* Ensure it wraps correctly */
+            overflow: hidden; /* Hide overflowing text */
+            white-space: pre-wrap; /* Preserve whitespace for typing */
+            border-right: .15em solid orange; /* Blinking cursor */
+            animation: blinking-cursor 0.75s step-end infinite;
+        }
+
+        /* Blinking cursor animation */
+        @keyframes blinking-cursor {
+            from, to { border-color: transparent }
+            50% { border-color: orange; }
+        }
+    </style>
+  </head>
+  <body class="bg-black">
+  <div id="pageLoader" class="fixed inset-0 z-50 flex items-center justify-center bg-white">
+    <div class="animate-spin rounded-full h-10 w-10 border-t-4 border-blue-500"></div>
+</div>
+<div class="relative w-full h-64 sm:h-80 md:h-[400px] lg:h-[500px] overflow-hidden fade-up" style="animation-delay: 0.3s">
+  <img src="./img/breadcromb.jpg" alt="Property Management" class="w-full h-full object-cover object-center">
+
+  <div class="absolute top-0 left-0 w-full flex items-center justify-between px-6 py-4 bg-black/50">
+    <a href="#" class="flex items-center space-x-2 text-2xl sm:text-3xl font-extrabold tracking-wide uppercase text-white hover:text-blue-400 transition drop-shadow-lg">
+  <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+    <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l9-9 9 9M4 10v10a1 1 0 001 1h5m4 0h5a1 1 0 001-1V10" />
+  </svg>
+
+  <span class="drop-shadow-md">
+    <span class="text-green-400">D</span>nest
+  </span>
+</a>
+
+
+    <div class="space-x-4">
+      
+    </div>
+  </div>
+</div>
+
+      
+
+    <main class="mt-16 text-center px-4">
+
+<div class="fade-up text-center text-white" style="animation-delay: 0.4s">
+       <a href="/login.html" class="bg-blue-600 text-white px-6 py-3 rounded text-lg font-medium hover:bg-blue-700 transition">
+    Get Started
+  </a>
+  <br><br>
+       <p> <i class="fas fa-robot text-center text-3xl items-center"></i></p>
+  <div id="mission-statement-container" class="mt-6">
+                 <p id="mission-p1" class="typewriter-target"></p>
+                 <p id="mission-p2" class="typewriter-target"></p>
+                 <p id="mission-p3" class="typewriter-target"></p>
+                 <p id="mission-p4" class="typewriter-target"></p>
+             </div>
+      </div>
+
+<section class="mt-24 max-w-6xl mx-auto px-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 fade-up" style="animation-delay: 0.6s">
+  
+  <div class="bg-white p-6 rounded shadow hover:shadow-lg transition text-center">
+    <div class="text-blue-600 mb-4">
+      <svg class="w-10 h-10 mx-auto" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 14h.01M16 10h.01M21 16V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2h14a2 2 0 002-2z" />
+      </svg>
+    </div>
+    <h3 class="text-xl font-semibold text-gray-800 mb-2">For Clients</h3>
+    <p class="text-gray-600">Find homes that match your taste with smart search tools and personalized recommendations.</p>
+  </div>
+
+  <div  class="bg-white p-6 rounded shadow hover:scale-105 transform transition-transform duration-300">
+    <div class="text-green-600 mb-4">
+      <svg class="w-10 h-10 mx-auto" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 10l1-2m4 0l1 2m3 0l1-2m4 0l1 2M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H5a2 2 0 00-2 2v5a2 2 0 002 2z" />
+      </svg>
+    </div>
+    <h3 class="text-xl font-semibold text-gray-800 mb-2">For Landlords</h3>
+    <p class="text-gray-600">List properties, track leases, and manage tenants all in one centralized dashboard.</p>
+  </div>
+
+  <div  class="bg-white p-6 rounded shadow hover:scale-105 transform transition-transform duration-300">
+    <div class="text-yellow-500 mb-4">
+      <svg class="w-10 h-10 mx-auto" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h4m1 8l-3-3H4a2 2 0 01-2-2V7a2 2 0 012-2h16a2 2 0 012 2v8a2 2 0 01-2 2h-6l-3 3z" />
+      </svg>
+    </div>
+    <h3 class="text-xl font-semibold text-gray-800 mb-2">For Tenants</h3>
+    <p class="text-gray-600">Apply for properties, pay rent, and request maintenance with ease and transparency.</p>
+  </div>
+
+  <div class="bg-white p-6 rounded shadow hover:shadow-lg transition text-center">
+    <div class="text-red-500 mb-4">
+      <svg class="w-10 h-10 mx-auto" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 00-8 0v1H5a2 2 0 00-2 2v7a2 2 0 002 2h14a2 2 0 002-2v-7a2 2 0 00-2-2h-3V7z" />
+      </svg>
+    </div>
+    <h3 class="text-xl font-semibold text-gray-800 mb-2">For Agents</h3>
+    <p class="text-gray-600">Connect buyers and sellers efficiently while managing listings and leads effortlessly.</p>
+  </div>
+  
+</section>
+
+       <section class="mt-24 bg-blue-50 py-12 fade-up" style="animation-delay: 0.8s">
+         <div class="max-w-4xl mx-auto text-center px-4">
+           <h3 class="text-2xl font-bold text-gray-800 mb-6">What Our Users Say</h3>
+           <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+             <div class="bg-white p-6 rounded shadow">
+               <p class="text-gray-600 italic">"This platform has completely changed how I manage my properties. It's efficient, reliable, and easy to use!"</p>
+               <p class="mt-4 text-gray-800 font-semibold">— Sarah M., Property Owner</p>
+             </div>
+             <div class="bg-white p-6 rounded shadow">
+               <p class="text-gray-600 italic">"Tenants love how easy it is to pay rent and report issues. Highly recommend this system!"</p>
+               <p class="mt-4 text-gray-800 font-semibold">— David L., Property Manager</p>
+             </div>
+           </div>
+         </div>
+       </section> 
+
+       
+       <div id="confirmationModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+  <div class="bg-white rounded-lg p-6 shadow-xl max-w-md w-full text-center">
+    <h2 class="text-xl font-bold mb-4">Thank You!</h2>
+    <p>Your message has been submitted successfully.</p>
+    <button onclick="closeModal()" class="mt-4 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Close</button>
+  </div>
+</div>
+
+       </section>
+     </main>
+
+
+<div class="modal-overlay" id="welcomeModal">
+         <div class="modal-content">
+           <button class="close-button" id="closeModalBtn"><i class="fas fa-times-circle"></i></button>
+           <div class="flex items-center space-x-4">
+             <a href="#" class="flex items-center space-x-2 text-2xl sm:text-3xl font-extrabold tracking-wide uppercase text-white text-blue-400 transition drop-shadow-lg">
+                 <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l9-9 9 9M4 10v10a1 1 0 001 1h5m4 0h5a1 1 0 001-1V10" />
+                 </svg>
+
+                 <span class="drop-shadow-md">
+                 <span class="text-green-400">D</span>nest
+                 </span>
+             </a>
+
+             <i class="fas fa-handshake text-blue-600 text-3xl"></i>
+             </div>
+
+           <h1 id="greeting-message" class="font-bold"></h1>
+           <p>Welcome to <b>Dnest</b>! We are thrilled to have you here.</p>
+           <br><br>
+                       <a href="./login.html" class="bg-blue-600 text-white px-6 py-3 rounded text-lg font-medium hover:bg-blue-700 transition">
+    Get Started
+  </a>
+  <br>
+         </div>
+
+       </div>
+
+
+
+
+
+
+    <footer class="mt-24 bg-white py-6 text-center text-gray-500 fade-up px-4" style="animation-delay: 1.4s">
+      &copy; <span id="currentYear"></span> Dnest. All rights reserved.
+    </footer>
+    <script>
+  function showModal() {
+    document.getElementById('confirmationModal').classList.remove('hidden');
+    return true;
+  }
+
+  function closeModal() {
+    document.getElementById('confirmationModal').classList.add('hidden');
+  }
+
+  // Get a reference to the <p> element
+const yearDisplayElement = document.getElementById('currentYear'); 
+
+// Get the current year
+const currentYear = new Date().getFullYear();
+
+// Set the text content of the <p> element to the current year
+if (yearDisplayElement) {
+  yearDisplayElement.textContent = currentYear;
+} else {
+  console.error("Element with ID 'currentYear' not found.");
+}
+</script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const loader = document.getElementById('pageLoader');
+  loader.style.transition = 'opacity 0.3s ease';
+  loader.style.opacity = 0;
+  setTimeout(() => loader.style.display = 'none', 9000);
+});
+</script>
+
+  <script>
+        // JavaScript to run when the page finishes loading
+        document.addEventListener('DOMContentLoaded', function() {
+            const welcomeModal = document.getElementById('welcomeModal');
+            const closeModalBtn = document.getElementById('closeModalBtn');
+            const greetingElement = document.getElementById('greeting-message');
+            const missionP1 = document.getElementById('mission-p1');
+            const missionP2 = document.getElementById('mission-p2');
+            const missionP3 = document.getElementById('mission-p3');
+            const missionP4 = document.getElementById('mission-p4');
+
+            // Full mission statement broken into paragraphs for typewriter effect
+            const fullMissionText = [
+                "Our mission is to connect tenants and home buyers with landlords and sellers for a smooth transaction, bringing automated solutions and digital experiences for our clients, fostering better communication.",
+                "We streamline property management, making essential tasks like rent collection and maintenance requests effortless.",
+                "When it comes to homebuyers, we make dreams come true at your fingertips.",
+                "In addition, we simplify the process of finding the ideal hotel, be it daily, weekly, etc., by providing intuitive search tools and curated selections that cater to each person’s unique needs and preferences."
+            ];
+
+            // Typewriter effect function
+            // Iterates through text characters and appends them to the element
+            function typeWriter(element, text, callback) {
+                let charIndex = 0;
+                element.textContent = ''; // Clear content before typing
+                const interval = setInterval(() => {
+                    if (charIndex < text.length) {
+                        element.textContent += text.charAt(charIndex);
+                        charIndex++;
+                    } else {
+                        clearInterval(interval);
+                        // Add a temporary cursor class that will be removed by the next typewriter call
+                        element.classList.remove('typewriter-text');
+                        if (callback) callback(); // Call the next function in the sequence
+                    }
+                }, 30); // Typing speed in milliseconds per character
+                element.classList.add('typewriter-text'); // Add cursor effect
+            }
+
+            // Function to speak out text using Web Speech API
+            let currentUtterance = null; // Store the current utterance to manage speech
+            function speakText(textToSpeak) {
+                if ('speechSynthesis' in window) {
+                    // Create a new SpeechSynthesisUtterance instance
+                    currentUtterance = new SpeechSynthesisUtterance(textToSpeak);
+                    currentUtterance.lang = 'en-US'; // Set language to US English
+                    currentUtterance.rate = 1.0; // Speech rate (1.0 is normal)
+                    currentUtterance.pitch = 1.0; // Speech pitch (1.0 is normal)
+
+                    // Speak the text
+                    speechSynthesis.speak(currentUtterance);
+
+                    // Optional: Log when speech ends or encounters an error
+                    currentUtterance.onend = () => {
+                        console.log('Speech ended.');
+                    };
+                    currentUtterance.onerror = (event) => {
+                        console.error('Speech synthesis error:', event.error);
+                    };
+                } else {
+                    console.warn('SpeechSynthesis API not supported in this browser.');
+                }
+            }
+
+            // Function to start the typing sequence for multiple paragraphs
+            function startTypingSequence(paragraphs, texts, index = 0) {
+                if (index < paragraphs.length) {
+                    // Type the current paragraph
+                    typeWriter(paragraphs[index], texts[index], () => {
+                        // After current paragraph is typed, move to the next one
+                        startTypingSequence(paragraphs, texts, index + 1);
+                    });
+                }
+            }
+
+            // Show modal on page load
+            welcomeModal.classList.add('open');
+
+            // Set the initial greeting message immediately
+            // Determine time-based greeting
+            function getTimeBasedGreeting() {
+                const hour = new Date().getHours();
+                if (hour >= 5 && hour < 12) return " Hi there, Good morning";
+                if (hour >= 12 && hour < 17) return " Hi there, Good afternoon";
+                if (hour >= 17 && hour < 21) return " Hi there, Good evening";
+                return "Hi there, how is your  daying going ";
+            }
+
+            const greeting = getTimeBasedGreeting() + "";
+            greetingElement.textContent = greeting;
+
+
+            // Combine all mission texts into a single string for speaking
+            const combinedMissionText = fullMissionText.join('\n'); // Use newline for better natural breaks
+
+            // Start speaking the combined mission text
+            speakText(combinedMissionText);
+
+            // Start typewriter effect for mission paragraphs after a short delay (e.g., 1 second)
+            // This allows the speech to start concurrently with the visual typing.
+            setTimeout(() => {
+                startTypingSequence(
+                    [missionP1, missionP2, missionP3, missionP4], // Array of paragraph elements
+                    fullMissionText // Array of text for each paragraph
+                );
+            }, 1000); // Delay typing start by 1 second
+
+            // Close modal functionality
+            closeModalBtn.addEventListener('click', function() {
+                welcomeModal.classList.remove('open'); // Hide the modal
+                // Speech will continue because `speechSynthesis.speak()` operates independently
+                // of the modal's visibility. It will only stop if `speechSynthesis.cancel()` is called.
+            });
+        });
+    </script>
+    <script src="cordova.js"></script>
+        <script src="js/index.js"></script>
+  </body>
+</html>

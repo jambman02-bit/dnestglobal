@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Client Dashboard - My Properties</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+  <style>
+    .dashboard-card {
+      background-color: #ffffff;
+      border-radius: 0.75rem;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+      width: 100%;
+    }
+    
+    .loader {
+      border-top-color: #3b82f6;
+    }
+    
+    /* Full width dashboard container */
+    .dashboard-container {
+      width: 100%;
+      max-width: none;
+      margin-left: 0;
+      margin-right: 0;
+      padding-left: 0;
+      padding-right: 0;
+    }
+    
+    .dashboard-content {
+      width: 100%;
+      padding-left: 1rem;
+      padding-right: 1rem;
+    }
+    
+    @media (min-width: 640px) {
+      .dashboard-content {
+        padding-left: 2rem;
+        padding-right: 2rem;
+      }
+    }
+    
+    @media (min-width: 1024px) {
+      .dashboard-content {
+        padding-left: 3rem;
+        padding-right: 3rem;
+      }
+    }
+    
+    @media (min-width: 1280px) {
+      .dashboard-content {
+        padding-left: 4rem;
+        padding-right: 4rem;
+      }
+    }
+    
+    /* Property type filter */
+    .property-type-filter {
+      display: flex;
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 4px;
+      border: 1px solid #e2e8f0;
+      margin-bottom: 1.5rem;
+    }
+    
+    .property-type-btn {
+      flex: 1;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: #64748b;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 0.875rem;
+    }
+    
+    .property-type-btn.active {
+      background: #3b82f6;
+      color: white;
+      box-shadow: 0 2px 4px rgba(59, 130, 246, 0.3);
+    }
+    
+    .property-type-btn:hover:not(.active) {
+      background: #e2e8f0;
+      color: #475569;
+    }
+    
+    /* Properties grid */
+    .properties-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 1.5rem;
+      width: 100%;
+    }
+    
+    @media (min-width: 768px) {
+      .properties-grid {
+        grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+      }
+    }
+    
+    @media (min-width: 1024px) {
+      .properties-grid {
+        grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+      }
+    }
+    
+    /* Property cards */
+    .property-card {
+      background: white;
+      border-radius: 0.75rem;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+      transition: all 0.3s ease;
+      overflow: hidden;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .property-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    }
+    
+    .property-image-container {
+      position: relative;
+      height: 200px;
+      overflow: hidden;
+    }
+    
+    .property-image {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    
+    .property-content {
+      padding: 1.25rem;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .property-title {
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: #1f2937;
+      margin-bottom: 0.5rem;
+      line-height: 1.4;
+    }
+    
+    .property-description {
+      color: #6b7280;
+      font-size: 0.875rem;
+      line-height: 1.5;
+      margin-bottom: 1rem;
+      flex: 1;
+    }
+    
+    .property-price {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #059669;
+      margin-bottom: 0.75rem;
+    }
+    
+    .property-location {
+      color: #6b7280;
+      font-size: 0.875rem;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    
+    .property-type-badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: rgba(59, 130, 246, 0.9);
+      color: white;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      backdrop-filter: blur(4px);
+    }
+    
+    .property-status-badge {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: rgba(16, 185, 129, 0.9);
+      color: white;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      backdrop-filter: blur(4px);
+    }
+    
+    .rented-badge {
+      background: rgba(245, 158, 11, 0.9);
+    }
+    
+    .booked-badge {
+      background: rgba(139, 92, 246, 0.9);
+    }
+    
+    .property-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      padding-top: 0.5rem;
+      border-top: 1px solid #e5e7eb;
+    }
+    
+    .property-date {
+      font-size: 0.75rem;
+      color: #6b7280;
+    }
+    
+    .property-actions {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: auto;
+    }
+    
+    .action-btn {
+      flex: 1;
+      padding: 0.5rem 1rem;
+      border: none;
+      border-radius: 0.375rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-size: 0.875rem;
+    }
+    
+    .view-details-btn {
+      background: #3b82f6;
+      color: white;
+    }
+    
+    .view-details-btn:hover {
+      background: #2563eb;
+    }
+    
+    .contact-agent-btn {
+      background: #10b981;
+      color: white;
+    }
+    
+    .contact-agent-btn:hover {
+      background: #059669;
+    }
+    
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: #6b7280;
+    }
+    
+    .empty-state-icon {
+      font-size: 4rem;
+      color: #d1d5db;
+      margin-bottom: 1rem;
+    }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col font-sans antialiased w-full">
+  <div class="flex-1 overflow-y-auto w-full">
+    <div class="dashboard-container">
+      <div class="dashboard-content py-4 sm:py-8 space-y-6 w-full">
+        <!-- My Properties Section -->
+        <div id="properties-content" class="dashboard-card p-4 sm:p-6 w-full">
+          <h2 class="text-2xl font-bold mb-6 text-gray-800 flex items-center">
+            <i class="fas fa-house mr-3 text-blue-500"></i> My Properties
+          </h2>
+          
+          <!-- Property Type Filter -->
+<div class="mb-6 flex-1">
+          <div class="property-type-filter ">
+            <div class="property-type-toggle flex flex-wrap sm:flex-nowrap">
+            <button class="property-type-btn active w-full sm:flex-1" data-type="all">
+              <i class="fas fa-th-large"></i>
+              All Properties
+            </button>
+            <button class="property-type-btn  w-full sm:flex-1" data-type="owned">
+              <i class="fas fa-tag"></i>
+              Owned
+            </button>
+            <button class="property-type-btn  w-full sm:flex-1" data-type="rented">
+              <i class="fas fa-home"></i>
+              Rented
+            </button>
+            <button class="property-type-btn  w-full sm:flex-1" data-type="booked">
+              <i class="fas fa-hotel"></i>
+              Booked Hotels
+            </button>
+            </div>
+          </div>
+          
+          </div>
+          <!-- Properties Count -->
+          <div class="flex justify-between items-center mb-6">
+            <h3 class="text-lg font-semibold text-gray-800">Your Properties</h3>
+            <div class="text-sm text-gray-500">
+              <span id="propertiesCount">0</span> properties
+            </div>
+          </div>
+          
+          <!-- Properties Grid -->
+          <div id="propertiesList" class="properties-grid">
+            <!-- Loading State -->
+            <div id="loadingProperties" class="col-span-full flex justify-center items-center py-16">
+              <div class="text-center">
+                <div class="loader ease-linear rounded-full border-8 border-t-8 border-gray-200 h-16 w-16 animate-spin border-t-blue-500 mx-auto mb-4"></div>
+                <p class="text-gray-500">Loading your properties...</p>
+              </div>
+            </div>
+            
+            <!-- Empty State -->
+            <div id="noProperties" class="col-span-full text-center py-16 hidden">
+              <div class="empty-state">
+                <i class="fas fa-house empty-state-icon"></i>
+                <h3 class="text-xl font-semibold text-gray-700 mb-2">No Properties Found</h3>
+                <p class="text-gray-500 mb-4">You haven't purchased, rented, or booked any properties yet.</p>
+                <a href="index.html" class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition">
+                  Browse Properties
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <div class="bg-white border-t border-gray-200 p-0 flex justify-around items-center text-gray-500 text-xl shadow-lg sticky bottom-0 z-20">
+    <a href="index.html" class="flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600">
+      <i class="fas fa-home"></i>
+      <span class="text-xs mt-1">Home</span>
+    </a>
+    <a href="payments.html" class="flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600">
+      <i class="fas fa-receipt"></i>
+      <span class="text-xs mt-1">Payments</span>
+    </a>
+    <a href="property.html" class="flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600 text-blue-600">
+      <i class="fas fa-house"></i>
+      <span class="text-xs mt-1">Property</span>
+    </a>
+    <a href="notifications.html" class="flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600">
+      <i class="fas fa-bell"></i>
+      <span class="text-xs mt-1">Notifications</span>
+    </a>
+    <a href="profile.html" class="flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600">
+      <i class="fas fa-user"></i>
+      <span class="text-xs mt-1">Profile</span>
+    </a>
+  </div>
+
+  <!-- Property Details Modal -->
+  <div id="propertyDetailsModal" class="fixed inset-0 hidden modal-overlay">
+    <div class="bg-white rounded-lg shadow-xl p-6 m-4 max-w-2xl w-full modal-content relative">
+      <button id="closePropertyDetailsModalButton" class="absolute top-4 right-4 text-gray-500 hover:text-gray-700 text-2xl font-bold">&times;</button>
+      <h3 class="text-2xl font-bold mb-6 text-gray-800">Property Details</h3>
+      <div id="propertyDetailsContent" class="space-y-4">
+        <!-- Property details will be populated here -->
+      </div>
+    </div>
+  </div>
+
+  <script src="js/core.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/property.js"></script>
+    <script src="js/properties.js"></script>
+</body>
+</html>

@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Client Dashboard - Profile</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <script src="https://js.paystack.co/v1/inline.js"></script>
+  <script src="https://checkout.flutterwave.com/v3.js"></script>
+  <style>
+    /* Mobile-First Responsive Styles */
+body {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.modal-overlay {
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  overflow-y: auto;
+}
+
+.modal {
+  width: 100%;
+  max-width: 500px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  position: relative;
+}
+
+.modal-content {
+  padding: 0;
+  width: 100%;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid #e5e7eb;
+  position: sticky;
+  top: 0;
+  background: white;
+  border-radius: 16px 16px 0 0;
+  z-index: 10;
+}
+
+.modal-body {
+  padding: 1.5rem;
+  max-height: calc(90vh - 120px);
+  overflow-y: auto;
+}
+
+.modal-close {
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  cursor: pointer;
+  color: #6b7280;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  transition: all 0.2s ease;
+}
+
+.modal-close:hover {
+  background-color: #f3f4f6;
+  color: #374151;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.profile-image-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  background-color: #e5e7eb;
+  border: 4px solid #93c5fd;
+  margin-bottom: 1rem;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.profile-image-placeholder i {
+  font-size: 3rem;
+  color: #6b7280;
+  margin-bottom: 0.5rem;
+}
+
+.profile-image-placeholder span {
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
+  color: #6b7280;
+  text-align: center;
+}
+
+/* Enhanced Payment Styles */
+.quick-amount-btn {
+  transition: all 0.2s ease;
+  border: 2px solid transparent;
+}
+
+.quick-amount-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.quick-amount-btn.active {
+  border-color: #3b82f6;
+  background-color: #eff6ff;
+  color: #1e40af;
+}
+
+.quick-amount-btn:active {
+  transform: translateY(0);
+}
+
+.payment-method-card {
+  transition: all 0.3s ease;
+  border: 2px solid transparent;
+}
+
+.payment-method-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1);
+}
+
+.payment-method-card.selected {
+  border-color: #3b82f6;
+  background-color: #f8faff;
+}
+
+#paymentProgressBar {
+  transition: width 0.5s ease-in-out;
+}
+
+#paymentSuccess, #paymentError {
+  animation: slideDown 0.3s ease-out;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.pulse {
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.fade-in {
+  animation: fadeIn 0.5s ease-in;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Loader Styles */
+.loader {
+  border: 3px solid #f3f3f3;
+  border-top: 3px solid #3498db;
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  animation: spin 1s linear infinite;
+  margin: 0 auto;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Mobile-specific improvements */
+@media (max-width: 640px) {
+  .modal {
+    max-height: 95vh;
+    margin: 0.5rem;
+    border-radius: 12px;
+  }
+  
+  .modal-header {
+    padding: 1rem 1.25rem;
+  }
+  
+  .modal-body {
+    padding: 1.25rem;
+    max-height: calc(95vh - 100px);
+  }
+  
+  .modal-close {
+    width: 36px;
+    height: 36px;
+    font-size: 1.25rem;
+  }
+  
+  .dashboard-container {
+    padding: 0.5rem;
+  }
+  
+  .dashboard-card {
+    padding: 1rem;
+  }
+  
+  .profile-image-placeholder {
+    width: 100px;
+    height: 100px;
+  }
+  
+  .profile-image-placeholder i {
+    font-size: 2.5rem;
+  }
+  
+  .quick-amount-btn {
+    padding: 0.75rem 0.5rem;
+    font-size: 0.875rem;
+  }
+  
+  .payment-method-card {
+    padding: 0.75rem;
+  }
+  
+  .payment-method-card .w-10 {
+    width: 2rem;
+    height: 2rem;
+  }
+  
+  .payment-method-card img {
+    height: 1.25rem;
+  }
+  
+  .modal-body .space-y-6 > * + * {
+    margin-top: 1.25rem;
+  }
+  
+  .bottom-nav {
+    padding: 0.5rem 0;
+  }
+  
+  .bottom-nav a {
+    padding: 0.5rem 0.25rem;
+  }
+  
+  .bottom-nav span {
+    font-size: 0.7rem;
+  }
+  
+  .profile-detail-item {
+    padding: 0.75rem;
+  }
+  
+  .profile-detail-item .text-lg {
+    font-size: 1rem;
+  }
+}
+
+/* Prevent horizontal scrolling on mobile */
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+/* Improve touch targets */
+button, a {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Better scrolling for iOS */
+.modal-body {
+  -webkit-overflow-scrolling: touch;
+}
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col font-sans antialiased w-full">
+  <div class="flex-1 p-4 sm:p-8 overflow-y-auto w-full">
+    <div class="dashboard-container p-4 sm:p-6 space-y-6 w-full max-w-full sm:max-w-4xl mx-auto">
+      <!-- Profile Section -->
+      <div id="profile-content" class="dashboard-card p-4 sm:p-6 w-full">
+        <h2 class="text-2xl font-bold mb-6 text-gray-800 flex items-center">
+          <i class="fas fa-user mr-3 text-pink-500"></i> Your Profile
+        </h2>
+
+        <div class="flex flex-col space-y-2">
+          <!-- Profile Image + Upload -->
+          <span class="flex flex-col items-center justify-center mb-8">
+            <div id="profileImageContainer">
+              <!-- Profile image or placeholder will be inserted here -->
+            </div>
+            <input type="file" id="clientProfileImageInput" class="hidden" accept="image/*">
+            <button id="uploadClientProfileImageButton"
+                    class="mt-4 bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-5 rounded-lg shadow transition">
+              Change Profile Picture
+            </button>
+          </span>
+          
+          <!-- Profile Details List -->
+          <div id="profileDetails" class="bg-white rounded-lg shadow-sm overflow-hidden w-full">
+            <!-- Profile details will be inserted here as list items -->
+          </div>
+        </div>
+
+        <!-- Balance Section -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center bg-gradient-to-r from-blue-50 to-indigo-50 p-6 border border-blue-200 rounded-xl w-full mb-6 shadow-sm">
+          <div>
+            <p class="text-lg font-semibold text-gray-800 mb-1">Current Balance</p>
+            <p id="userBalance" class="text-3xl font-bold text-blue-600">₦0.00</p>
+            <p class="text-sm text-gray-500 mt-1">Available for payments</p>
+          </div>
+          <button id="addFundButton"
+                  class="w-full sm:w-auto bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-semibold py-3 px-6 rounded-lg shadow-lg transition-all duration-300 flex items-center justify-center space-x-2 pulse">
+            <i class="fas fa-wallet"></i>
+            <span>Add Funds</span>
+          </button>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
+          <button id="openReferralModal"
+                  class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-semibold py-3 px-4 rounded-lg shadow transition-all duration-300 flex items-center justify-center">
+            <i class="fas fa-user-plus mr-2"></i>Refer & Earn
+          </button>
+          <button id="editProfileButton"
+                  class="w-full bg-gradient-to-r from-blue-500 to-cyan-600 hover:from-blue-600 hover:to-cyan-700 text-white font-semibold py-3 px-4 rounded-lg shadow transition-all duration-300 flex items-center justify-center">
+            <i class="fas fa-edit mr-2"></i>Edit Profile
+          </button>
+          <button id="openChangePasswordButton"
+                  class="w-full bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white font-semibold py-3 px-4 rounded-lg shadow transition-all duration-300 flex items-center justify-center">
+            <i class="fas fa-lock mr-2"></i>Change Password
+          </button>
+          <button id="logoutButton"
+                  class="w-full bg-gradient-to-r from-red-500 to-pink-600 hover:from-red-600 hover:to-pink-700 text-white font-semibold py-3 px-4 rounded-lg shadow transition-all duration-300 flex items-center justify-center">
+            <i class="fas fa-sign-out-alt mr-2"></i>Logout
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <div class="bottom-nav bg-white border-t border-gray-200 p-0 flex justify-around items-center text-gray-500 text-xl shadow-lg sticky bottom-0 z-20">
+    <a href="index.html" class="flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600">
+      <i class="fas fa-home"></i>
+      <span class="text-xs mt-1">Home</span>
+    </a>
+    <a href="payments.html" class="flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600">
+      <i class="fas fa-receipt"></i>
+      <span class="text-xs mt-1">Payments</span>
+    </a>
+    <a href="property.html" class="flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600">
+      <i class="fas fa-house"></i>
+      <span class="text-xs mt-1">property</span>
+    </a>
+    <a href="notifications.html" class="flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600">
+      <i class="fas fa-bell"></i>
+      <span class="text-xs mt-1">Notifications</span>
+    </a>
+    <a href="profile.html" class="flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600 text-blue-600">
+      <i class="fas fa-user"></i>
+      <span class="text-xs mt-1">Profile</span>
+    </a>
+  </div>
+
+  <!-- Add Funds Modal -->
+  <div id="addFundModal" class="fixed inset-0 hidden modal-overlay fade-in">
+    <div class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 class="text-xl font-bold text-gray-800">Add Funds</h3>
+          <button id="closeAddFundModalButton" class="modal-close">&times;</button>
+        </div>
+        
+        <div class="modal-body">
+          <div class="text-center mb-4">
+            <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-3">
+              <i class="fas fa-wallet text-2xl text-green-600"></i>
+            </div>
+            <p class="text-gray-600">Top up your wallet balance</p>
+          </div>
+
+          <!-- Payment Progress Indicator -->
+          <div id="paymentProgress" class="hidden mb-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
+            <div class="flex items-center justify-between mb-2">
+              <span id="paymentStatusText" class="text-blue-700 font-medium">Processing payment...</span>
+              <i class="fas fa-spinner fa-spin text-blue-600"></i>
+            </div>
+            <div class="w-full bg-blue-200 rounded-full h-2">
+              <div id="paymentProgressBar" class="bg-blue-600 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Payment Success Message -->
+          <div id="paymentSuccess" class="hidden mb-6 p-4 bg-green-50 border border-green-200 rounded-lg">
+            <div class="flex items-center space-x-3 text-green-700">
+              <i class="fas fa-check-circle text-xl"></i>
+              <div>
+                <p class="font-semibold">Payment Successful!</p>
+                <p class="text-sm">Funds added to your wallet.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Payment Error Message -->
+          <div id="paymentError" class="hidden mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
+            <div class="flex items-center space-x-3 text-red-700">
+              <i class="fas fa-exclamation-circle text-xl"></i>
+              <div>
+                <p class="font-semibold" id="errorTitle">Payment Failed</p>
+                <p class="text-sm" id="errorMessage">Please try again.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-6">
+            <!-- Amount Input -->
+            <div>
+              <label for="fundAmount" class="block text-sm font-semibold text-gray-700 mb-3">Amount to Add (₦)</label>
+              <div class="relative">
+                <span class="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 font-semibold">₦</span>
+                <input type="number" id="fundAmount" min="1000" step="100" placeholder="0.00" 
+                       class="pl-10 mt-1 block w-full px-4 py-3 border-2 border-gray-200 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-lg font-semibold transition-all duration-200" />
+              </div>
+              <p class="text-xs text-gray-500 mt-2">Minimum amount: ₦1,000</p>
+            </div>
+
+            <!-- Quick Amount Buttons -->
+            <div>
+              <p class="text-sm font-semibold text-gray-700 mb-3">Quick Select</p>
+              <div class="grid grid-cols-3 gap-3">
+                <button type="button" class="quick-amount-btn bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 px-4 rounded-xl font-semibold transition-all duration-200" data-amount="1000">₦1,000</button>
+                <button type="button" class="quick-amount-btn bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 px-4 rounded-xl font-semibold transition-all duration-200" data-amount="5000">₦5,000</button>
+                <button type="button" class="quick-amount-btn bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 px-4 rounded-xl font-semibold transition-all duration-200" data-amount="10000">₦10,000</button>
+                <button type="button" class="quick-amount-btn bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 px-4 rounded-xl font-semibold transition-all duration-200" data-amount="20000">₦20,000</button>
+                <button type="button" class="quick-amount-btn bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 px-4 rounded-xl font-semibold transition-all duration-200" data-amount="50000">₦50,000</button>
+                <button type="button" class="quick-amount-btn bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 px-4 rounded-xl font-semibold transition-all duration-200" data-amount="100000">₦100,000</button>
+              </div>
+            </div>
+
+            <!-- Payment Methods -->
+            <div>
+              <p class="text-sm font-semibold text-gray-700 mb-3">Payment Method</p>
+              <div class="space-y-3">
+                <div class="payment-method-card bg-white border-2 border-gray-200 rounded-xl p-4 cursor-pointer transition-all duration-200" data-method="paystack">
+                  <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-3">
+                      <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-credit-card text-blue-500 text-xl"></i>
+                      </div>
+                      <div>
+                        <p class="font-semibold text-gray-800">Paystack</p>
+                        <p class="text-xs text-gray-500">Cards, Bank Transfer, USSD</p>
+                      </div>
+                    </div>
+                    <i class="fas fa-check-circle text-blue-600 text-xl hidden"></i>
+                  </div>
+                </div>
+                
+                <div class="payment-method-card bg-white border-2 border-gray-200 rounded-xl p-4 cursor-pointer transition-all duration-200" data-method="flutterwave">
+                  <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-3">
+                      <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-money-bill-wave text-purple-500 text-xl"></i>
+                      </div>
+                      <div>
+                        <p class="font-semibold text-gray-800">Flutterwave</p>
+                        <p class="text-xs text-gray-500">Cards, Mobile Money</p>
+                      </div>
+                    </div>
+                    <i class="fas fa-check-circle text-blue-600 text-xl hidden"></i>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-col space-y-3 pt-2">
+              <button id="processPaymentButton" 
+                      class="w-full bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-white font-bold py-4 px-6 rounded-xl shadow-lg transition-all duration-300 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:hover:scale-100 flex items-center justify-center space-x-2">
+                <i class="fas fa-lock"></i>
+                <span>Pay Securely</span>
+              </button>
+              
+              <button id="cancelPaymentButton" 
+                      class="w-full bg-gray-500 hover:bg-gray-600 text-white font-semibold py-3 px-6 rounded-xl transition-all duration-200">
+                Cancel
+              </button>
+            </div>
+
+            <!-- Security Notice -->
+            <div class="bg-gray-50 p-4 rounded-xl border border-gray-200">
+              <div class="flex items-start space-x-3">
+                <i class="fas fa-shield-alt text-green-500 text-lg mt-0.5"></i>
+                <div>
+                  <p class="text-sm font-semibold text-gray-700">Secure & Encrypted</p>
+                  <p class="text-xs text-gray-500">Your payment details are protected with bank-level security.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Profile Modal -->
+  <div id="editProfileModal" class="fixed inset-0 hidden modal-overlay fade-in">
+    <div class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 class="text-xl font-bold text-gray-800">Edit Profile</h3>
+          <button id="closeEditProfileModal" class="modal-close">&times;</button>
+        </div>
+        
+        <div class="modal-body">
+          <div class="space-y-4">
+            <div>
+              <label for="modalUsername" class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+              <input type="text" id="modalUsername" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            </div>
+            
+            <div>
+              <label for="modalEmail" class="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
+              <input type="email" id="modalEmail" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            </div>
+            
+            <div>
+              <label for="modalPhoneNumber" class="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
+              <input type="tel" id="modalPhoneNumber" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            </div>
+            
+            <div class="flex space-x-3 pt-4">
+              <button id="saveProfileChangesButton" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-4 rounded-lg transition-all duration-200">
+                Save Changes
+              </button>
+              <button id="cancelEditProfile" class="flex-1 bg-gray-500 hover:bg-gray-600 text-white font-semibold py-3 px-4 rounded-lg transition-all duration-200">
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Change Password Modal -->
+  <div id="changePasswordModal" class="fixed inset-0 hidden modal-overlay fade-in">
+    <div class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 class="text-xl font-bold text-gray-800">Change Password</h3>
+          <button id="closePasswordModal" class="modal-close">&times;</button>
+        </div>
+        
+        <div class="modal-body">
+          <div class="space-y-4">
+            <div>
+              <label for="currentPassword" class="block text-sm font-medium text-gray-700 mb-1">Current Password</label>
+              <input type="password" id="currentPassword" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            </div>
+            
+            <div>
+              <label for="newPassword" class="block text-sm font-medium text-gray-700 mb-1">New Password</label>
+              <input type="password" id="newPassword" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            </div>
+            
+            <div>
+              <label for="confirmPassword" class="block text-sm font-medium text-gray-700 mb-1">Confirm New Password</label>
+              <input type="password" id="confirmPassword" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            </div>
+            
+            <div class="flex space-x-3 pt-4">
+              <button id="changePasswordButton" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-4 rounded-lg transition-all duration-200">
+                Change Password
+              </button>
+              <button id="cancelPasswordChange" class="flex-1 bg-gray-500 hover:bg-gray-600 text-white font-semibold py-3 px-4 rounded-lg transition-all duration-200">
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Referral Modal -->
+  <div id="referralModal" class="fixed inset-0 hidden modal-overlay fade-in">
+    <div class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 class="text-xl font-bold text-gray-800">Refer & Earn</h3>
+          <button id="closeReferralModal" class="modal-close">&times;</button>
+        </div>
+        
+        <div class="modal-body">
+          <div class="space-y-6">
+            <div class="text-center">
+              <div class="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                <i class="fas fa-gift text-2xl text-purple-600"></i>
+              </div>
+              <h4 class="text-lg font-semibold text-gray-800">Earn Commission on Referrals</h4>
+            </div>
+            
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2">Your Referral Link</label>
+              <div class="flex space-x-2">
+                <input type="text" id="referralLinkInput" readonly class="flex-1 px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-600">
+                <button id="copyReferralLink" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-200">
+                  Copy
+                </button>
+              </div>
+            </div>
+            
+            <div id="referralBonusInfo" class="bg-purple-50 border border-purple-200 rounded-lg p-4">
+              <!-- Referral bonus info will be inserted here -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Set Profile Image Modal -->
+  <div id="setProfileImageModal" class="fixed inset-0 hidden modal-overlay fade-in">
+    <div class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 class="text-xl font-bold text-gray-800">Set Profile Image</h3>
+          <button id="closeSetProfileImageModal" class="modal-close">&times;</button>
+        </div>
+        
+        <div class="modal-body">
+          <div class="text-center space-y-6">
+            <div class="w-24 h-24 bg-gray-200 rounded-full flex items-center justify-center mx-auto">
+              <i class="fas fa-camera text-gray-500 text-2xl"></i>
+            </div>
+            
+            <div>
+              <p class="text-gray-700 mb-4">Add a profile image to personalize your account</p>
+              
+              <input type="file" id="setProfileImageInput" class="hidden" accept="image/*">
+              
+              <div class="flex space-x-3">
+                <button id="uploadSetProfileImageButton" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-4 rounded-lg transition-all duration-200">
+                  Upload Image
+                </button>
+                <button id="skipSetProfileImageButton" class="flex-1 bg-gray-500 hover:bg-gray-600 text-white font-semibold py-3 px-4 rounded-lg transition-all duration-200">
+                  Skip
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/auth.js"></script>
+  <script src="js/profile.js"></script>
+</body>
+</html>

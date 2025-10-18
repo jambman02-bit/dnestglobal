@@ -1,0 +1,1632 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <script src="https://js.paystack.co/v1/inline.js"></script>
+    <script src="https://checkout.flutterwave.com/v3.js"></script>
+
+    <style>
+        /* Base Blue for the Theme */
+        :root {
+            --primary-blue: #3b82f6;
+            --primary-blue-dark: #2563eb;
+            --secondary-white: #ffffff;
+            --background-light: #f8fafc;
+            --error-red: #ef4444;
+            --success-green: #10b981;
+        }
+
+        /* Custom styles for active tab indicator */
+        .tab-button {
+            transition: all 0.2s ease-in-out;
+            position: relative;
+            overflow: hidden;
+            color: #6b7280;
+        }
+
+        .tab-button.active {
+            color: var(--primary-blue-dark);
+        }
+
+        .tab-button.active::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background-color: var(--primary-blue-dark);
+            animation: slideInBorder 0.3s forwards;
+        }
+
+        @keyframes slideInBorder {
+            from {
+                transform: translateY(-100%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .tab-button:not(.active):hover {
+            background-color: #f3f4f6;
+        }
+
+        .dashboard-container {
+            background-color: var(--secondary-white);
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+            width: 100%;
+        }
+
+        .dashboard-card {
+            background-color: var(--secondary-white);
+            width: 100%;
+            border-radius: 0.75rem;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s ease-in-out;
+        }
+
+        .dashboard-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Modal specific styles */
+        .modal-overlay {
+            background-color: rgba(0, 0, 0, 0.4);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 50;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+        }
+
+        .modal-content {
+            animation: fadeInScale 0.3s ease-out;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        @keyframes fadeInScale {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+        
+        /* Loading spinner */
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-left-color: #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+        
+        /* Error and Success Messages */
+        .alert {
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .alert-error {
+            background-color: #fef2f2;
+            border: 1px solid #fecaca;
+            color: var(--error-red);
+        }
+        
+        .alert-success {
+            background-color: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            color: var(--success-green);
+        }
+        
+        .alert-warning {
+            background-color: #fffbeb;
+            border: 1px solid #fed7aa;
+            color: #f59e0b;
+        }
+        
+        .form-error {
+            color: var(--error-red);
+            font-size: 0.875rem;
+            margin-top: 4px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        
+        .form-success {
+            color: var(--success-green);
+            font-size: 0.875rem;
+            margin-top: 4px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        
+        .input-error {
+            border-color: var(--error-red) !important;
+        }
+        
+        .input-success {
+            border-color: var(--success-green) !important;
+        }
+        
+        .btn-loading {
+            position: relative;
+            color: transparent !important;
+        }
+        
+        .btn-loading::after {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            top: 50%;
+            left: 50%;
+            margin-left: -10px;
+            margin-top: -10px;
+            border: 2px solid #ffffff;
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        .commission-badge {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        
+        /* Session indicator */
+        .session-indicator {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            background: #10b981;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            z-index: 100;
+        }
+        
+        /* Commission history styles */
+        .commission-item {
+            border-left: 4px solid #10b981;
+            padding-left: 12px;
+            margin-bottom: 12px;
+        }
+        
+        .commission-amount {
+            font-weight: bold;
+            color: #059669;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 min-h-screen flex flex-col font-sans antialiased w-full">
+
+    <!-- Session Indicator -->
+    <div id="sessionIndicator" class="session-indicator hidden">
+        <i class="fas fa-user-shield mr-1"></i>
+        <span>Agent Session Active</span>
+    </div>
+
+    <header class="bg-white shadow-md sticky top-0 z-30">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex justify-between items-center">
+            <h1 class="text-xl font-bold text-blue-700 flex items-center">
+                <i class="fas fa-handshake mr-2 text-blue-500"></i> Agent Portal
+            </h1>
+            <div id="header-profile-snippet" class="flex items-center space-x-2">
+                <span class="text-sm font-medium text-gray-600 hidden sm:inline">Welcome, <span id="agentName">Agent</span></span>
+                <i class="fas fa-user-circle text-2xl text-blue-500"></i>
+            </div>
+        </div>
+    </header>
+
+    <div class="flex-1 p-4 sm:p-8 overflow-y-auto w-full">
+        <div class="dashboard-container p-4 sm:p-6 space-y-6 w-full max-w-full sm:max-w-4xl mx-auto">
+
+            <div id="dashboard-content" class="dashboard-card p-6 tab-content w-full">
+                <h2 class="text-2xl font-bold mb-6 text-gray-800 flex items-center">
+                    <i class="fas fa-tachometer-alt mr-3 text-blue-500"></i> Performance Snapshot
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="p-5 bg-blue-50 rounded-lg border border-blue-200 flex items-center space-x-4">
+                        <i class="fas fa-wallet text-4xl text-blue-600"></i>
+                        <div>
+                            <p class="text-sm text-gray-600">Total Earnings</p>
+                            <p id="totalEarnings" class="text-2xl font-bold text-blue-800">N0.00</p>
+                        </div>
+                    </div>
+                    <div class="p-5 bg-blue-50 rounded-lg border border-blue-200 flex items-center space-x-4">
+                        <i class="fas fa-users text-4xl text-blue-600"></i>
+                        <div>
+                            <p class="text-sm text-gray-600">Registered Landlords</p>
+                            <p id="registeredLandlordsCount" class="text-2xl font-bold text-blue-800">0</p>
+                        </div>
+                    </div>
+                    <div class="p-5 bg-green-50 rounded-lg border border-green-200 flex items-center space-x-4">
+                        <i class="fas fa-money-bill-wave text-4xl text-green-600"></i>
+                        <div>
+                            <p class="text-sm text-gray-600">Commission Rate</p>
+                            <p class="text-2xl font-bold text-green-800">₦1,000</p>
+                            <p class="text-xs text-gray-500">per landlord</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Commission History Section -->
+                <div class="mt-8">
+                    <h3 class="text-xl font-bold mb-4 text-gray-800 border-b pb-2">Recent Commission History</h3>
+                    <div id="commissionHistory"
+                        class="space-y-3 bg-white p-4 rounded-lg border border-gray-200 max-h-60 overflow-y-auto shadow-inner">
+                        <p class="text-center text-gray-500" id="loadingCommissions">Loading commission history...</p>
+                        <p class="text-center text-gray-500 hidden" id="noCommissions">No commission history yet.</p>
+                    </div>
+                </div>
+                
+                <div class="mt-8">
+                    <h3 class="text-xl font-bold mb-4 text-gray-800 border-b pb-2">Recent Activities</h3>
+                    <div id="recentActivities"
+                        class="space-y-3 bg-white p-4 rounded-lg border border-gray-200 max-h-60 overflow-y-auto shadow-inner">
+                        <p class="text-center text-gray-500" id="loadingActivities">Loading activities...</p>
+                        <p class="text-center text-gray-500 hidden" id="noActivities">No recent activities.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="register-landlord-content" class="dashboard-card p-6 tab-content hidden w-full">
+                <h2 class="text-2xl font-bold mb-6 text-gray-800 flex items-center">
+                    <i class="fas fa-user-plus mr-3 text-blue-500"></i> Register New Landlord
+                </h2>
+                
+                <!-- Alert Container for Registration Messages -->
+                <div id="registrationAlertContainer"></div>
+                
+                <form id="registerLandlordForm" class="space-y-4 max-w-lg mx-auto">
+                    <div class="relative">
+                        <label for="landlordName" class="block text-sm font-medium text-gray-700 mb-1">Landlord
+                            Name</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none mt-6">
+                                <i class="fas fa-user text-gray-400"></i>
+                            </div>
+                            <input type="text" id="landlordName" name="name" required
+                                class="mt-1 block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                                placeholder="John Doe" />
+                        </div>
+                        <div id="landlordNameError" class="form-error hidden">
+                            <i class="fas fa-exclamation-circle"></i>
+                            <span></span>
+                        </div>
+                    </div>
+
+                    <div class="relative">
+                        <label for="landlordEmail" class="block text-sm font-medium text-gray-700 mb-1">Landlord
+                            Email</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none mt-6">
+                                <i class="fas fa-envelope text-gray-400"></i>
+                            </div>
+                            <input type="email" id="landlordEmail" name="email" required
+                                class="mt-1 block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                                placeholder="john@example.com" />
+                        </div>
+                        <div id="landlordEmailError" class="form-error hidden">
+                            <i class="fas fa-exclamation-circle"></i>
+                            <span></span>
+                        </div>
+                    </div>
+
+                    <div class="relative">
+                        <label for="landlordPhone" class="block text-sm font-medium text-gray-700 mb-1">Landlord Phone
+                            Number</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none mt-6">
+                                <i class="fas fa-phone text-gray-400"></i>
+                            </div>
+                            <input type="tel" id="landlordPhone" name="phoneNumber" required
+                                class="mt-1 block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                                placeholder="08012345678" />
+                        </div>
+                        <div id="landlordPhoneError" class="form-error hidden">
+                            <i class="fas fa-exclamation-circle"></i>
+                            <span></span>
+                        </div>
+                    </div>
+
+                    <div class="relative">
+                        <label for="landlordPassword" class="block text-sm font-medium text-gray-700 mb-1">Landlord
+                            Password</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none mt-6">
+                                <i class="fas fa-lock text-gray-400"></i>
+                            </div>
+                            <input type="password" id="landlordPassword" required
+                                class="mt-1 block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                                placeholder="At least 6 characters" />
+                            <div class="absolute inset-y-0 right-0 pr-3 flex items-center mt-6">
+                                <i class="fas fa-eye-slash text-gray-400 cursor-pointer hover:text-blue-500"
+                                    id="togglePassword"></i>
+                            </div>
+                        </div>
+                        <div id="landlordPasswordError" class="form-error hidden">
+                            <i class="fas fa-exclamation-circle"></i>
+                            <span></span>
+                        </div>
+                    </div>
+
+                    <!-- Profile Image Upload -->
+                    <div class="relative">
+                        <label for="landlordProfileImage" class="block text-sm font-medium text-gray-700 mb-1">Landlord Profile Image</label>
+                        <div class="mt-1 flex items-center">
+                            <div class="relative">
+                                <img id="landlordProfilePreview" src="https://via.placeholder.com/150" alt="Profile Preview" 
+                                    class="h-24 w-24 rounded-full object-cover border-2 border-gray-300">
+                                <input type="file" id="landlordProfileImage" accept="image/*" class="hidden">
+                                <button type="button" id="uploadLandlordImageButton"
+                                    class="absolute bottom-0 right-0 bg-blue-500 text-white rounded-full p-1 shadow-md hover:bg-blue-600 transition-colors">
+                                    <i class="fas fa-camera text-xs"></i>
+                                </button>
+                            </div>
+                            <div class="ml-4">
+                                <button type="button" id="chooseLandlordImageButton"
+                                    class="bg-blue-100 hover:bg-blue-200 text-blue-700 font-medium py-2 px-4 rounded-md text-sm transition duration-300 ease-in-out">
+                                    Choose Image
+                                </button>
+                                <p class="text-xs text-gray-500 mt-1">JPG, PNG or GIF (Max 5MB)</p>
+                            </div>
+                        </div>
+                        <div id="landlordImageError" class="form-error hidden">
+                            <i class="fas fa-exclamation-circle"></i>
+                            <span></span>
+                        </div>
+                    </div>
+
+                    <div class="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                        <div class="flex items-center justify-between">
+                            <p class="text-sm text-blue-700 font-medium">Commission Earned</p>
+                            <span class="commission-badge">+ ₦1,000</span>
+                        </div>
+                        <p class="text-xs text-blue-600 mt-1">You will earn ₦1,000 commission for registering this landlord</p>
+                    </div>
+
+                    <div class="flex justify-end pt-6">
+                        <button type="submit" id="registerLandlordButton"
+                            class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-5 rounded-lg shadow-md transition duration-300 ease-in-out flex items-center space-x-2">
+                            <i class="fas fa-user-plus mr-2"></i>
+                            <span>Register Landlord</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div id="payout-history-content" class="dashboard-card p-6 tab-content hidden w-full">
+                <h2 class="text-2xl font-bold mb-6 text-gray-800 flex items-center">
+                    <i class="fas fa-exchange-alt mr-3 text-blue-500"></i> Payout History
+                </h2>
+                <div class="mb-4">
+                    <button id="requestPayoutButton"
+                        class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg shadow-md transition duration-300 ease-in-out flex items-center space-x-2">
+                        <i class="fas fa-money-bill-transfer mr-2"></i>
+                        <span>Request Payout</span>
+                    </button>
+                </div>
+                <div class="overflow-x-auto w-full border border-gray-200 rounded-lg">
+                    <table class="min-w-full table-auto border-collapse bg-white">
+                        <thead class="bg-blue-600 text-white">
+                            <tr>
+                                <th
+                                    class="px-4 py-3 text-left text-xs sm:text-sm font-semibold uppercase tracking-wide whitespace-nowrap">
+                                    Date</th>
+                                <th
+                                    class="px-4 py-3 text-left text-xs sm:text-sm font-semibold uppercase tracking-wide whitespace-nowrap">
+                                    Amount</th>
+                                <th
+                                    class="px-4 py-3 text-left text-xs sm:text-sm font-semibold uppercase tracking-wide whitespace-nowrap">
+                                    Description</th>
+                                <th
+                                    class="px-4 py-3 text-left text-xs sm:text-sm font-semibold uppercase tracking-wide whitespace-nowrap">
+                                    Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="payoutHistoryTableBody" class="divide-y divide-gray-200 text-sm text-gray-700">
+                            <tr>
+                                <td colspan="4" class="px-4 py-4 text-center text-gray-500">
+                                    No payout history to display.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="registered-landlords-content" class="dashboard-card p-6 tab-content hidden w-full">
+                <h2 class="text-2xl font-bold mb-6 text-gray-800 flex items-center">
+                    <i class="fas fa-list mr-3 text-blue-500"></i> All Registered Landlords
+                </h2>
+                <div class="overflow-x-auto w-full border border-gray-200 rounded-lg">
+                    <table class="min-w-full table-auto border-collapse bg-white">
+                        <thead class="bg-blue-600 text-white">
+                            <tr>
+                                <th
+                                    class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide whitespace-nowrap">
+                                    #</th>
+                                <th
+                                    class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide whitespace-nowrap">
+                                    Name</th>
+                                <th
+                                    class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide whitespace-nowrap">
+                                    Email</th>
+                                <th
+                                    class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide whitespace-nowrap">
+                                    Phone</th>
+                                <th
+                                    class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide whitespace-nowrap">
+                                    Reg Date</th>
+                                <th
+                                    class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide whitespace-nowrap">
+                                    Commission</th>
+                                <th
+                                    class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide whitespace-nowrap">
+                                    Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="landlordsTableBody" class="divide-y divide-gray-200 text-sm text-gray-700">
+                            <tr id="loadingLandlords">
+                                <td colspan="7" class="px-4 py-4 text-center text-gray-500">
+                                    <i class="fas fa-spinner fa-spin mr-2"></i>Loading landlords...
+                                </td>
+                            </tr>
+                            <tr id="noLandlords" class="hidden">
+                                <td colspan="7" class="px-4 py-4 text-center text-gray-500">
+                                    No landlords registered yet.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="profile-content" class="dashboard-card p-6 tab-content hidden w-full">
+                <h2 class="text-2xl font-bold mb-6 text-gray-800 flex items-center ">
+                    <i class="fas fa-user-circle mr-3 text-blue-500"></i> Agent Profile
+                </h2>
+                <div class="flex flex-col items-center mb-6">
+                    <img id="agentProfileImage" src="https://via.placeholder.com/150" alt="Agent Profile"
+                        class="w-32 h-32 rounded-full object-cover mb-4 border-4 border-blue-400 shadow-lg">
+                    <button id="uploadProfileImageButton"
+                        class="bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold py-1 px-3 rounded-full text-sm transition duration-300 ease-in-out flex items-center space-x-2">
+                        <i class="fas fa-camera mr-1"></i>
+                        <span>Upload Image</span>
+                    </button>
+                    <input type="file" id="profileImageInput" accept="image/*" class="hidden">
+                </div>
+                <div class="bg-blue-50 rounded-xl shadow-inner border border-blue-200 max-w-md mx-auto p-6 sm:p-8">
+                    <div class="space-y-4 text-gray-700">
+
+                        <div class="flex items-center gap-3">
+                            <i class="fas fa-user-tag text-xl text-blue-500"></i>
+                            <span id="profileName"
+                                class="text-lg sm:text-xl font-semibold text-gray-800">Loading...</span>
+                        </div>
+
+                        <div class="flex items-center gap-3">
+                            <i class="fas fa-envelope text-blue-500 text-lg"></i>
+                            <span id="profileEmail"
+                                class="text-sm sm:text-base text-gray-700 break-all">agent@example.com</span>
+                        </div>
+
+                        <div class="flex items-center gap-3">
+                            <i class="fas fa-phone-alt text-blue-500 text-lg"></i>
+                            <span id="profilePhone" class="text-sm sm:text-base text-gray-700">+123 456 7890</span>
+                        </div>
+                    </div>
+                </div>
+
+
+                <div class="flex space-x-4 mt-8 w-full justify-center">
+                    <button id="editProfileButton"
+                        class="bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg shadow-md transition duration-300 ease-in-out flex items-center space-x-2">
+                        <i class="fas fa-edit mr-2"></i>
+                        <span>Edit Profile</span>
+                    </button>
+                    <button id="logoutButton"
+                        class="bg-red-500 hover:bg-red-600 text-white font-semibold py-2 px-4 rounded-lg shadow-md transition duration-300 ease-in-out flex items-center space-x-2">
+                        <i class="fas fa-sign-out-alt mr-2"></i>
+                        <span>Logout</span>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div
+        class="bg-white border-t border-gray-200 p-0 flex justify-around items-center text-gray-500 text-xl shadow-lg sticky bottom-0 z-20">
+        <button
+            class="tab-button flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600 active"
+            data-tab="dashboard">
+            <i class="fas fa-tachometer-alt"></i>
+            <span class="text-xs mt-1">Dashboard</span>
+        </button>
+        <button class="tab-button flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600"
+            data-tab="register-landlord">
+            <i class="fas fa-user-plus"></i>
+            <span class="text-xs mt-1">Register</span>
+        </button>
+        <button class="tab-button flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600"
+            data-tab="registered-landlords">
+            <i class="fas fa-list"></i>
+            <span class="text-xs mt-1">Landlords</span>
+        </button>
+        <button class="tab-button flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600"
+            data-tab="payout-history">
+            <i class="fas fa-money-bill-transfer"></i>
+            <span class="text-xs mt-1">Payouts</span>
+        </button>
+        <button class="tab-button flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600"
+            data-tab="profile">
+            <i class="fas fa-user-circle"></i>
+            <span class="text-xs mt-1">Profile</span>
+        </button>
+    </div>
+
+    <div id="editProfileModal" class="fixed inset-0 hidden modal-overlay">
+        <div class="bg-white rounded-lg shadow-xl p-8 m-4 max-w-md w-full modal-content relative">
+            <button id="closeEditProfileModalButton"
+                class="absolute top-4 right-4 text-gray-500 hover:text-gray-700 text-2xl font-bold">&times;</button>
+            <h3 class="text-2xl font-bold mb-6 text-gray-800">Edit Your Profile</h3>
+            <form id="editProfileForm" class="space-y-4">
+                <div>
+                    <label for="modalAgentName" class="block text-sm font-medium text-gray-700 mb-1">Agent Name</label>
+                    <input type="text" id="modalAgentName" name="name"
+                        class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
+                </div>
+                <div>
+                    <label for="modalAgentEmail" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                    <input type="email" id="modalAgentEmail" name="email"
+                        class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                        readonly />
+                </div>
+                <div>
+                    <label for="modalAgentPhone" class="block text-sm font-medium text-gray-700 mb-1">Phone
+                        Number</label>
+                    <input type="tel" id="modalAgentPhone" name="phoneNumber"
+                        class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
+                </div>
+                <div class="flex justify-end pt-4">
+                    <button type="button" id="saveProfileChangesButton"
+                        class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-5 rounded-lg shadow-md transition duration-300 ease-in-out">
+                        Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="payoutModal" class="fixed inset-0 hidden modal-overlay">
+        <div class="bg-white rounded-lg shadow-xl p-8 m-4 max-w-md w-full modal-content relative">
+            <button id="closePayoutModalButton"
+                class="absolute top-4 right-4 text-gray-500 hover:text-gray-700 text-2xl font-bold">&times;</button>
+            <h3 class="text-2xl font-bold mb-6 text-gray-800">Request Payout</h3>
+            <div class="space-y-4">
+                <p class="text-lg text-gray-700">Your Current Balance: <strong id="payoutCurrentBalance"
+                        class="text-blue-600">N0.00</strong></p>
+                <div>
+                    <label for="payoutAmount" class="block text-sm font-medium text-gray-700 mb-1">Amount to Payout
+                        (Naira)</label>
+                    <input type="number" id="payoutAmount" min="1000" step="100" placeholder="e.g., 5000"
+                        class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
+                </div>
+                <div>
+                    <label for="bankName" class="block text-sm font-medium text-gray-700 mb-1">Bank Name</label>
+                    <input type="text" id="bankName" placeholder="e.g., Zenith Bank"
+                        class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
+                </div>
+                <div>
+                    <label for="accountNumber" class="block text-sm font-medium text-gray-700 mb-1">Account
+                        Number</label>
+                    <input type="text" id="accountNumber" placeholder="e.g., 0123456789"
+                        class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
+                </div>
+                <p class="text-sm text-gray-500">Note: Payouts are processed manually or via automated bank transfers
+                    (requires backend integration).</p>
+                <div class="flex justify-end pt-4">
+                    <button type="button" id="submitPayoutRequest"
+                        class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-5 rounded-lg shadow-md transition duration-300 ease-in-out">
+                        Submit Payout Request
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+    // Firebase project configuration
+    const firebaseConfig = {
+        apiKey: "AIzaSyAXsq9svDEd56Ce5noPtIMDueLnyW6Zkxw",
+        authDomain: "dnest-realestate.firebaseapp.com",
+        databaseURL: "https://dnest-realestate-default-rtdb.firebaseio.com",
+        projectId: "dnest-realestate",
+        storageBucket: "dnest-realestate.firebasestorage.app",
+        messagingSenderId: "10019341610",
+        appId: "1:10019341610:web:3bb8ea2af06351db7b4a53"
+    };
+
+    // Initialize Firebase
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const auth = firebase.auth();
+    const storage = firebase.storage();
+
+    // Get current agent ID from session storage - This is the main source of truth
+    let currentAgentId = sessionStorage.getItem('userId');
+    let currentAgentEmail = sessionStorage.getItem('email') || null;
+    let currentAgentName = sessionStorage.getItem('username') || null;
+    let currentAgentPhoneNumber = sessionStorage.getItem('phoneNumber') || null;
+
+    const LANDLORD_COMMISSION = 1000; // Naira per registered landlord
+    const AGENT_FEE_PERCENTAGE = 0.05; // 5% of property price as agent fee (example)
+
+    // Utility Functions
+    const formatCurrency = (amount, currency = '₦') => {
+        return `${currency}${new Intl.NumberFormat('en-NG').format(amount)}`;
+    };
+
+    const formatDate = (dateString) => {
+        return new Date(dateString).toLocaleDateString('en-NG', {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+    };
+
+    const getFirebaseStorageUrl = async (path) => {
+        try {
+            const url = await storage.ref(path).getDownloadURL();
+            return url;
+        } catch (error) {
+            console.error("Error fetching image URL:", path, error);
+            return "https://via.placeholder.com/150"; // Default placeholder
+        }
+    };
+
+    // Display Agent Info from Session Storage
+    const displayAgentInfo = () => {
+        const storedUserId = sessionStorage.getItem('userId');
+        const storedUsername = sessionStorage.getItem('username');
+        const storedRole = sessionStorage.getItem('role');
+        const storedPhoneNumber = sessionStorage.getItem('phoneNumber');
+        const storedEmail = sessionStorage.getItem('email');
+
+        // Update global variables from session storage
+        currentAgentId = storedUserId;
+        currentAgentName = storedUsername;
+        currentAgentPhoneNumber = storedPhoneNumber;
+        currentAgentEmail = storedEmail;
+
+        // Update profile section
+        document.getElementById('profileName').textContent = currentAgentName || 'Not available';
+        document.getElementById('profileEmail').textContent = currentAgentEmail || 'Email not available';
+        document.getElementById('profilePhone').textContent = currentAgentPhoneNumber || 'Phone number not available';
+
+        // Update modal fields
+        document.getElementById('modalAgentName').value = currentAgentName || '';
+        document.getElementById('modalAgentEmail').value = currentAgentEmail || '';
+        document.getElementById('modalAgentPhone').value = currentAgentPhoneNumber || '';
+
+        // Update header
+        document.getElementById("agentName").textContent = currentAgentName || "Agent";
+    };
+
+    // Profile Image Upload & Load
+    const profileImageInput = document.getElementById('profileImageInput');
+    const uploadProfileImageButton = document.getElementById('uploadProfileImageButton');
+    const agentProfileImageElem = document.getElementById('agentProfileImage');
+
+    uploadProfileImageButton.addEventListener('click', () => {
+        profileImageInput.click();
+    });
+
+    profileImageInput.addEventListener('change', async (event) => {
+        const file = event.target.files[0];
+        if (!file || !currentAgentId) {
+            alert("Please log in to upload your profile image.");
+            return;
+        }
+
+        const reader = new FileReader();
+
+        reader.onloadend = async () => {
+            const base64String = reader.result;
+
+            try {
+                // Save Base64 string to Firebase Realtime Database using session user ID
+                await db.ref(`users/${currentAgentId}`).update({
+                    profileImageBase64: base64String,
+                    profileImageUpdated: Date.now()
+                });
+
+                agentProfileImageElem.src = base64String;
+                alert('Profile image uploaded and saved successfully!');
+            } catch (error) {
+                console.error("Error uploading profile image:", error);
+                alert("Failed to upload image. Please try again.");
+            }
+        };
+
+        reader.readAsDataURL(file);
+    });
+
+    // Load default profile image from DB on page load
+    const loadAgentProfileImage = async () => {
+        if (!currentAgentId) return;
+
+        try {
+            const snapshot = await db.ref(`users/${currentAgentId}/profileImageBase64`).once('value');
+            const base64Image = snapshot.val();
+
+            if (base64Image) {
+                agentProfileImageElem.src = base64Image;
+            } else {
+                agentProfileImageElem.src = "https://via.placeholder.com/150";
+            }
+        } catch (error) {
+            console.error("Error loading profile image:", error);
+            agentProfileImageElem.src = "https://via.placeholder.com/150";
+        }
+    };
+
+    // Record Transaction (formerly agent_transactions)
+    const recordTransaction = async (userId, relatedEntityId, type, amount, status, description) => {
+        try {
+            const transactionRef = db.ref(`users/${userId}/transactions`).push();
+            await transactionRef.set({
+                transactionId: transactionRef.key,
+                agentId: userId,
+                relatedEntityId,
+                type,
+                amount,
+                status,
+                description,
+                date: new Date().toISOString(),
+                timestamp: Date.now()
+            });
+            console.log("Transaction recorded successfully!");
+            return transactionRef.key;
+        } catch (error) {
+            console.error("Error recording transaction:", error);
+            throw error;
+        }
+    };
+
+    // Update Agent Balance
+    const updateAgentBalance = async (agentId, amountChange) => {
+        try {
+            const agentRef = db.ref(`users/${agentId}`);
+            const snapshot = await agentRef.once('value');
+            const agentData = snapshot.val();
+            
+            const currentBalance = agentData.balance || 0;
+            const newBalance = currentBalance + amountChange;
+            
+            await agentRef.update({
+                balance: newBalance
+            });
+            
+            return newBalance;
+        } catch (error) {
+            console.error("Error updating agent balance:", error);
+            throw error;
+        }
+    };
+
+    // Update Dashboard Stats
+    const updateDashboardStats = async () => {
+        if (!currentAgentId) return;
+
+        try {
+            const agentRef = db.ref(`users/${currentAgentId}`);
+            const snapshot = await agentRef.once('value');
+            const agentData = snapshot.val();
+
+            if (agentData) {
+                document.getElementById('totalEarnings').textContent = formatCurrency(agentData.balance || 0);
+                
+                // Count registered landlords
+                const landlordsCount = agentData.registeredLandlords ? Object.keys(agentData.registeredLandlords).length : 0;
+                document.getElementById('registeredLandlordsCount').textContent = landlordsCount;
+                
+                document.getElementById('payoutCurrentBalance').textContent = formatCurrency(agentData.balance || 0);
+            }
+        } catch (error) {
+            console.error("Error updating dashboard stats:", error);
+        }
+    };
+
+    // Fetch and Display Recent Activities
+    const fetchAndDisplayAgentActivities = () => {
+        const recentActivitiesDiv = document.getElementById('recentActivities');
+        const loadingActivities = document.getElementById('loadingActivities');
+        const noActivities = document.getElementById('noActivities');
+
+        // Show loading indicator and hide "no activities" message initially
+        if (recentActivitiesDiv) recentActivitiesDiv.innerHTML = ''; // Clear existing content
+        if (loadingActivities) loadingActivities.classList.remove('hidden');
+        if (noActivities) noActivities.classList.add('hidden');
+
+        // Ensure we have a current agent ID to fetch data for
+        if (!currentAgentId) {
+            if (loadingActivities) loadingActivities.classList.add('hidden');
+            if (noActivities) {
+                noActivities.classList.remove('hidden');    
+                noActivities.textContent = "Please log in to view activities.";
+            }
+            console.warn("Agent ID not available. Cannot fetch activities.");
+            return;
+        }
+
+        // Listen for real-time changes to transactions for the current agent
+        db.ref(`users/${currentAgentId}/transactions`)
+          .orderByChild('timestamp')
+          .limitToLast(10) // Get last 10 transactions
+          .on('value', (snapshot) => {
+              const activitiesData = snapshot.val();
+              
+              // Clear previous content before rendering new data and hide loading
+              if (recentActivitiesDiv) recentActivitiesDiv.innerHTML = ''; 
+              if (loadingActivities) loadingActivities.classList.add('hidden'); 
+
+              if (activitiesData) {
+                  // Convert the object of activities into an array for sorting
+                  const activityArray = Object.keys(activitiesData).map(key => ({
+                      id: key,
+                      ...activitiesData[key]
+                  }));
+
+                  // Sort activities by date in descending order (newest first)
+                  activityArray.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+                  // Check if there are any activities after sorting and filtering
+                  if (activityArray.length === 0) {
+                      if (noActivities) {
+                          noActivities.classList.remove('hidden');
+                          noActivities.textContent = "No recent activities found for your account.";
+                      }
+                      return;
+                  }
+
+                  // Display only a limited number of recent activities for brevity in the dashboard
+                  const displayLimit = 5; 
+                  activityArray.slice(0, displayLimit).forEach(activity => {
+                      let iconClass = 'fas fa-info-circle text-gray-500';
+                      let amountText = '';
+                      let amountClass = 'text-gray-800';
+
+                      // Determine icon, amount text, and color based on transaction type
+                      if (activity.type === 'landlord_commission') {
+                          iconClass = 'fas fa-handshake text-green-600';
+                          amountClass = 'text-green-600';
+                          amountText = `+ ${formatCurrency(activity.amount)}`;
+                      } else if (activity.type === 'agent_fee') {
+                          iconClass = 'fas fa-money-bill-wave text-blue-600';
+                          amountClass = 'text-blue-600';
+                          amountText = `+ ${formatCurrency(activity.amount)}`;
+                      } else if (activity.type === 'payout_request') {
+                          iconClass = 'fas fa-share-square text-orange-600';
+                          amountClass = 'text-orange-600';
+                          amountText = `- ${formatCurrency(activity.amount)}`;
+                      }
+
+                      // Create the HTML element for the activity item
+                      const activityItem = document.createElement('div');
+                      activityItem.className = 'p-3 bg-white rounded-lg border border-gray-200 flex items-center justify-between shadow-sm';
+                      activityItem.innerHTML = `
+                          <div class="flex items-center space-x-3">
+                              <i class="${iconClass} text-xl"></i>
+                              <div>
+                                  <p class="font-semibold text-gray-800">${activity.description || activity.type.replace(/_/g, ' ').toUpperCase()}</p>
+                                  <p class="text-xs text-gray-600">${new Date(activity.date).toLocaleString()}</p>
+                              </div>
+                          </div>
+                          <p class="font-bold ${amountClass}">${amountText}</p>
+                      `;
+                      if (recentActivitiesDiv) recentActivitiesDiv.appendChild(activityItem);
+                  });
+              } else {
+                  // If no activitiesData (snapshot.val() is null), display "no activities"
+                  if (noActivities) {
+                      noActivities.classList.remove('hidden');
+                      noActivities.textContent = "No recent activities found.";
+                  }
+              }
+          }, (error) => {
+              // Error handling for database read
+              console.error("Error fetching agent activities:", error);
+              if (loadingActivities) loadingActivities.classList.add('hidden');
+              if (noActivities) {
+                  noActivities.classList.remove('hidden');    
+                  noActivities.textContent = `Error loading activities: ${error.message}`;
+              }
+          });
+    };
+
+    // Fetch and Display Commission History
+    const fetchCommissionHistory = () => {
+        if (!currentAgentId) return;
+        const commissionContainer = document.getElementById("commissionHistory");
+        commissionContainer.innerHTML = "<p class='text-gray-500'>Loading commission history...</p>";
+
+        // Listen for real-time changes to transactions for the current agent
+        db.ref(`users/${currentAgentId}/transactions`)
+          .orderByChild('type')
+          .equalTo('landlord_commission')
+          .limitToLast(10) // Get last 10 commission transactions
+          .on('value', (snapshot) => {
+              commissionContainer.innerHTML = "";
+              const activitiesData = snapshot.val();
+
+              if (!activitiesData) {
+                  commissionContainer.innerHTML = "<p class='text-gray-400'>No commission history yet</p>";
+                  return;
+              }
+
+              // Convert to array and sort by date
+              const commissionActivities = Object.entries(activitiesData)
+                  .map(([id, data]) => ({
+                      id,
+                      ...data
+                  }))
+                  .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+              if (commissionActivities.length === 0) {
+                  commissionContainer.innerHTML = "<p class='text-gray-400'>No commission history yet</p>";
+                  return;
+              }
+
+              commissionActivities.forEach((activity) => {
+                  const div = document.createElement("div");
+                  div.className = "commission-item p-3 bg-white rounded-lg border border-gray-200 mb-2";
+                  div.innerHTML = `
+                      <p class="text-sm font-semibold text-gray-800">${activity.description || "Commission earned"}</p>
+                      <p class="text-sm commission-amount text-green-600 font-bold">+${formatCurrency(activity.amount)}</p>
+                      <p class="text-xs text-gray-400">${new Date(activity.date).toLocaleString()}</p>
+                  `;
+                  commissionContainer.appendChild(div);
+              });
+          }, (error) => {
+              console.error("Error fetching commission history:", error);
+              commissionContainer.innerHTML = "<p class='text-red-500'>Error loading commission history</p>";
+          });
+    };
+
+    // Fetch and Display Registered Landlords
+    const fetchAndDisplayRegisteredLandlords = async () => {
+        if (!currentAgentId) {
+            console.warn("Agent ID not available for fetching registered landlords.");
+            return;
+        }
+
+        try {
+            const landlordsTableBody = document.getElementById('landlordsTableBody');
+            const loadingLandlords = document.getElementById('loadingLandlords');
+            const noLandlords = document.getElementById('noLandlords');
+
+            // Show loading state
+            if (landlordsTableBody) landlordsTableBody.innerHTML = '';
+            if (loadingLandlords) loadingLandlords.classList.remove('hidden');
+            if (noLandlords) noLandlords.classList.add('hidden');
+
+            // Get agent's registered landlords using session user ID
+            const agentSnapshot = await db.ref(`users/${currentAgentId}/registeredLandlords`).once('value');
+            const registeredLandlords = agentSnapshot.val();
+
+            if (!registeredLandlords) {
+                if (loadingLandlords) loadingLandlords.classList.add('hidden');
+                if (noLandlords) {
+                    noLandlords.classList.remove('hidden');
+                    noLandlords.textContent = "No landlords registered yet.";
+                }
+                return;
+            }
+
+            // Get details for each landlord
+            const landlordIds = Object.keys(registeredLandlords);
+            const landlordsPromises = landlordIds.map(async (landlordId) => {
+                const landlordSnapshot = await db.ref(`users/${landlordId}`).once('value');
+                return {
+                    id: landlordId,
+                    ...landlordSnapshot.val()
+                };
+            });
+
+            const landlordsData = await Promise.all(landlordsPromises);
+
+            // Hide loading and display data
+            if (loadingLandlords) loadingLandlords.classList.add('hidden');
+
+            if (landlordsData.length === 0) {
+                if (noLandlords) {
+                    noLandlords.classList.remove('hidden');
+                    noLandlords.textContent = "No landlords registered yet.";
+                }
+                return;
+            }
+
+            // Sort landlords by registration date (newest first)
+            landlordsData.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+
+            // Populate the table
+            landlordsData.forEach((landlord, index) => {
+                const row = landlordsTableBody.insertRow();
+                row.className = 'hover:bg-gray-50 transition-colors duration-200';
+                
+                // Number
+                const numberCell = row.insertCell(0);
+                numberCell.className = 'px-4 py-3 text-sm text-gray-700';
+                numberCell.textContent = index + 1;
+                
+                // Name
+                const nameCell = row.insertCell(1);
+                nameCell.className = 'px-4 py-3 text-sm font-medium text-gray-900';
+                nameCell.textContent = landlord.username || landlord.name || 'N/A';
+                
+                // Email
+                const emailCell = row.insertCell(2);
+                emailCell.className = 'px-4 py-3 text-sm text-gray-700';
+                emailCell.textContent = landlord.email || 'N/A';
+                
+                // Phone
+                const phoneCell = row.insertCell(3);
+                phoneCell.className = 'px-4 py-3 text-sm text-gray-700';
+                phoneCell.textContent = landlord.phoneNumber || 'N/A';
+                
+                // Registration Date
+                const dateCell = row.insertCell(4);
+                dateCell.className = 'px-4 py-3 text-sm text-gray-700';
+                dateCell.textContent = landlord.createdAt ? formatDate(landlord.createdAt) : 'N/A';
+                
+                // Commission
+                const commissionCell = row.insertCell(5);
+                commissionCell.className = 'px-4 py-3 text-sm';
+                const commissionSpan = document.createElement('span');
+                commissionSpan.className = 'commission-badge bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs font-medium';
+                commissionSpan.textContent = `+ ${formatCurrency(LANDLORD_COMMISSION)}`;
+                commissionCell.appendChild(commissionSpan);
+                
+                // Status
+                const statusCell = row.insertCell(6);
+                statusCell.className = 'px-4 py-3 text-sm';
+                const statusSpan = document.createElement('span');
+                statusSpan.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800';
+                statusSpan.innerHTML = '<i class="fas fa-check-circle mr-1"></i> Active';
+                statusCell.appendChild(statusSpan);
+            });
+
+        } catch (error) {
+            console.error("Error fetching registered landlords:", error);
+            const noLandlords = document.getElementById('noLandlords');
+            if (noLandlords) {
+                noLandlords.classList.remove('hidden');
+                noLandlords.textContent = `Error loading landlords: ${error.message}`;
+            }
+        }
+    };
+
+    // Fetch and Display Payout Transactions
+    const fetchAndDisplayPayoutTransactions = async () => {
+        if (!currentAgentId) {
+            console.warn("Agent ID not available for fetching payout transactions.");
+            return;
+        }
+
+        try {
+            const payoutHistoryTableBody = document.getElementById('payoutHistoryTableBody');
+            if (!payoutHistoryTableBody) {
+                console.error("Element with ID 'payoutHistoryTableBody' not found. Cannot display payout history.");
+                return;
+            }
+            payoutHistoryTableBody.innerHTML = ''; // Clear previous transactions
+
+            const snapshot = await db.ref(`users/${currentAgentId}/transactions`)
+                                     .orderByChild('type')
+                                     .equalTo('payout_request')
+                                     .once('value');
+
+            const transactions = snapshot.val();
+            let hasPayouts = false;
+
+            if (transactions) {
+                const transactionList = Object.keys(transactions).map(key => ({
+                    id: key,
+                    ...transactions[key]
+                }));
+
+                // Sort by date, newest first
+                const payoutRequests = transactionList.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+                if (payoutRequests.length > 0) {
+                    hasPayouts = true;
+                    payoutRequests.forEach(transaction => {
+                        const row = payoutHistoryTableBody.insertRow();
+                        row.className = 'hover:bg-gray-50';
+                        
+                        const dateCell = row.insertCell(0);
+                        dateCell.className = 'px-4 py-3 whitespace-nowrap text-sm text-gray-700';
+                        dateCell.textContent = new Date(transaction.date).toLocaleString();
+                        
+                        const amountCell = row.insertCell(1);
+                        amountCell.className = 'px-4 py-3 whitespace-nowrap text-sm text-gray-700';
+                        amountCell.textContent = formatCurrency(transaction.amount);
+                        
+                        const descCell = row.insertCell(2);
+                        descCell.className = 'px-4 py-3 whitespace-nowrap text-sm text-gray-700';
+                        descCell.textContent = transaction.description || 'Payout Request';
+                        
+                        const statusCell = row.insertCell(3);
+                        statusCell.className = 'px-4 py-3 whitespace-nowrap text-sm';
+                        
+                        const statusSpan = document.createElement('span');
+                        statusSpan.className = `px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusClass(transaction.status)}`;
+                        statusSpan.textContent = transaction.status ? transaction.status.toUpperCase() : 'N/A';
+                        statusCell.appendChild(statusSpan);
+                    });
+                }
+            }
+
+            if (!hasPayouts) {
+                const row = payoutHistoryTableBody.insertRow();
+                const cell = row.insertCell(0);
+                cell.colSpan = 4;
+                cell.textContent = "No payout history found.";
+                cell.className = "text-center text-gray-500 py-4";
+            }
+
+        } catch (error) {
+            console.error("Error fetching payout transactions:", error);
+            const payoutHistoryTableBody = document.getElementById('payoutHistoryTableBody');
+            if (payoutHistoryTableBody) {
+                payoutHistoryTableBody.innerHTML = `<tr><td colspan="4" class="text-center text-red-500 py-4">Error loading payout history.</td></tr>`;
+            }
+        }
+    };
+
+    // Helper function to get status class
+    function getStatusClass(status) {
+        switch(status) {
+            case 'completed': return 'bg-green-100 text-green-800';
+            case 'pending': return 'bg-yellow-100 text-yellow-800';
+            case 'failed': return 'bg-red-100 text-red-800';
+            default: return 'bg-gray-100 text-gray-800';
+        }
+    }
+
+    // Register Landlord Logic
+    const registerLandlordForm = document.getElementById('registerLandlordForm');
+    const landlordProfileImageInput = document.getElementById('landlordProfileImage');
+    const chooseLandlordImageButton = document.getElementById('chooseLandlordImageButton');
+    const uploadLandlordImageButton = document.getElementById('uploadLandlordImageButton');
+    const landlordProfilePreview = document.getElementById('landlordProfilePreview');
+    let landlordProfileImageBase64 = null;
+
+    // Handle landlord profile image selection
+    chooseLandlordImageButton.addEventListener('click', () => {
+        landlordProfileImageInput.click();
+    });
+
+    uploadLandlordImageButton.addEventListener('click', () => {
+        landlordProfileImageInput.click();
+    });
+
+    landlordProfileImageInput.addEventListener('change', (event) => {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        // Validate file type and size
+        const validTypes = ['image/jpeg', 'image/png', 'image/gif'];
+        if (!validTypes.includes(file.type)) {
+            alert('Please select a valid image file (JPG, PNG, or GIF).');
+            return;
+        }
+
+        if (file.size > 5 * 1024 * 1024) { // 5MB limit
+            alert('Image size should be less than 5MB.');
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            landlordProfileImageBase64 = e.target.result;
+            landlordProfilePreview.src = landlordProfileImageBase64;
+        };
+        reader.readAsDataURL(file);
+    });
+
+    registerLandlordForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        if (!currentAgentId) {
+            alert("Please log in as an agent to register landlords.");
+            return;
+        }
+
+        const landlordName = document.getElementById('landlordName').value.trim();
+        const landlordEmail = document.getElementById('landlordEmail').value.trim().toLowerCase();
+        const landlordPhone = document.getElementById('landlordPhone').value.trim();
+        const landlordPassword = document.getElementById('landlordPassword').value;
+
+        if (!landlordName || !landlordEmail || !landlordPhone || !landlordPassword) {
+            alert('All landlord fields are required.');
+            return;
+        }
+
+        if (landlordPassword.length < 6) {
+            alert('Password must be at least 6 characters long.');
+            return;
+        }
+
+        try {
+            // 1. Create the landlord in Firebase Authentication
+            const userCredential = await auth.createUserWithEmailAndPassword(landlordEmail, landlordPassword);
+            const landlordAuthId = userCredential.user.uid;
+
+            // 2. Create landlord entry in Realtime Database under users tree
+            const newLandlordRef = db.ref(`users/${landlordAuthId}`);
+
+            const landlordData = {
+                username: landlordName,
+                email: landlordEmail,
+                phoneNumber: landlordPhone,
+                role: "landlord",
+                registeredByAgentId: currentAgentId,
+                createdAt: new Date().toISOString(),
+                profileImageBase64: landlordProfileImageBase64 || null,
+                profileImageUpdated: Date.now(),
+                balance: 0, // Top up landlord balance with 1000 Naira
+                status: "active",
+                emailVerified: false,
+                lastLogin: Date.now()
+            };
+
+            await newLandlordRef.set(landlordData);
+
+            // 3. Update agent's data: Add commission and link landlord using tree structure
+            const agentRef = db.ref(`users/${currentAgentId}`);
+            const agentSnapshot = await agentRef.once('value');
+            const agentData = agentSnapshot.val();
+
+            // Initialize registeredLandlords if it doesn't exist
+            const registeredLandlords = agentData.registeredLandlords || {};
+            registeredLandlords[landlordAuthId] = {
+                registeredAt: new Date().toISOString(),
+                commissionEarned: LANDLORD_COMMISSION
+            };
+
+            // Update agent's balance and registered landlords
+            await agentRef.update({
+                registeredLandlords: registeredLandlords
+            });
+
+            // 4. Update agent's balance with commission
+            await updateAgentBalance(currentAgentId, LANDLORD_COMMISSION);
+
+            // 5. Record the transaction for commission
+            await recordTransaction(
+                currentAgentId,
+                landlordAuthId,
+                'landlord_commission',
+                LANDLORD_COMMISSION,
+                'completed',
+                `Commission from landlord registration: ${landlordName}`
+            );
+
+            alert(`Landlord "${landlordName}" registered successfully! You earned ${formatCurrency(LANDLORD_COMMISSION)} commission.`);
+            registerLandlordForm.reset();
+            landlordProfilePreview.src = "https://via.placeholder.com/150";
+            landlordProfileImageBase64 = null;
+
+            // Update dashboard stats and activities
+            updateDashboardStats();
+            fetchAndDisplayAgentActivities();
+            fetchCommissionHistory();
+            
+            // Refresh the landlords list if we're on that tab
+            const activeTab = document.querySelector('.tab-button.active');
+            if (activeTab && activeTab.dataset.tab === 'registered-landlords') {
+                fetchAndDisplayRegisteredLandlords();
+            }
+        } catch (error) {
+            console.error("Error registering landlord:", error);
+
+            // Handle specific Firebase Auth errors
+            let errorMessage = `Failed to register landlord: ${error.message}`;
+            if (error.code === 'auth/email-already-in-use') {
+                errorMessage = "This email is already registered. Please use a different email.";
+            } else if (error.code === 'auth/invalid-email') {
+                errorMessage = "Please enter a valid email address.";
+            } else if (error.code === 'auth/weak-password') {
+                errorMessage = "Password should be at least 6 characters.";
+            }
+
+            alert(errorMessage);
+        }
+    });
+
+    // Tab Navigation Function
+    function setActiveTab(buttonToActivate) {
+        const tabButtons = document.querySelectorAll('.tab-button');
+        const tabContents = document.querySelectorAll('.tab-content');
+        
+        tabButtons.forEach(btn => {
+            btn.classList.remove('active', 'text-blue-600');
+            btn.classList.add('text-gray-500');
+        });
+        tabContents.forEach(content => {
+            content.classList.add('hidden');
+        });
+
+        buttonToActivate.classList.add('active', 'text-blue-600');
+        buttonToActivate.classList.remove('text-gray-500');
+
+        const activeTabId = buttonToActivate.dataset.tab + '-content';
+        const currentContent = document.getElementById(activeTabId);
+        if (currentContent) {
+            currentContent.classList.remove('hidden');
+        }
+
+        // Call fetch functions based on active tab
+        if (buttonToActivate.dataset.tab === 'dashboard') {
+            updateDashboardStats();
+            fetchAndDisplayAgentActivities();
+            fetchCommissionHistory();
+        } else if (buttonToActivate.dataset.tab === 'registered-landlords') {
+            fetchAndDisplayRegisteredLandlords();
+        } else if (buttonToActivate.dataset.tab === 'payout-history') {
+            fetchAndDisplayPayoutTransactions();
+        } else if (buttonToActivate.dataset.tab === 'profile') {
+            displayAgentInfo();
+        }
+    }
+
+    // Initialize the dashboard
+    const initializeDashboard = () => {
+        // Edit Profile Modal Logic
+        const editProfileButton = document.getElementById('editProfileButton');
+        const editProfileModal = document.getElementById('editProfileModal');
+        const closeEditProfileModalButton = document.getElementById('closeEditProfileModalButton');
+        const saveProfileChangesButton = document.getElementById('saveProfileChangesButton');
+
+        editProfileButton.addEventListener('click', () => {
+            editProfileModal.classList.remove('hidden');
+        });
+
+        closeEditProfileModalButton.addEventListener('click', () => {
+            editProfileModal.classList.add('hidden');
+        });
+
+        saveProfileChangesButton.addEventListener('click', async (event) => {
+            event.preventDefault();
+            const newAgentName = document.getElementById('modalAgentName').value.trim();
+            const newAgentPhone = document.getElementById('modalAgentPhone').value.trim();
+
+            if (!newAgentName || !newAgentPhone) {
+                alert('Agent Name and Phone Number are required.');
+                return;
+            }
+
+            if (!currentAgentId) {
+                alert("Agent not logged in. Cannot update profile.");
+                return;
+            }
+
+            try {
+                // Update in Firebase using session user ID
+                await db.ref(`users/${currentAgentId}`).update({
+                    username: newAgentName,
+                    phoneNumber: newAgentPhone
+                });
+                
+                // Update session storage
+                sessionStorage.setItem('username', newAgentName);
+                sessionStorage.setItem('phoneNumber', newAgentPhone);
+                
+                // Update global variables
+                currentAgentName = newAgentName;
+                currentAgentPhoneNumber = newAgentPhone;
+                
+                // Update UI
+                displayAgentInfo();
+                
+                alert('Profile updated successfully!');
+                editProfileModal.classList.add('hidden');
+            } catch (error) {
+                console.error("Error updating agent profile:", error);
+                alert(`Failed to update profile: ${error.message}. Please try again.`);
+            }
+        });
+
+        // Payout History Logic
+        const requestPayoutButton = document.getElementById('requestPayoutButton');
+        const payoutModal = document.getElementById('payoutModal');
+        const closePayoutModalButton = document.getElementById('closePayoutModalButton');
+        const submitPayoutRequestButton = document.getElementById('submitPayoutRequest');
+
+        requestPayoutButton.addEventListener('click', async () => {
+            await updateDashboardStats();
+            payoutModal.classList.remove('hidden');
+        });
+
+        closePayoutModalButton.addEventListener('click', () => {
+            payoutModal.classList.add('hidden');
+        });
+
+        submitPayoutRequestButton.addEventListener('click', async () => {
+            const amount = parseFloat(document.getElementById('payoutAmount').value);
+            const bankName = document.getElementById('bankName').value.trim();
+            const accountNumber = document.getElementById('accountNumber').value.trim();
+            const currentBalance = parseFloat(document.getElementById('payoutCurrentBalance').textContent.replace('₦', '').replace(/,/g, ''));
+
+            if (isNaN(amount) || amount <= 0) {
+                alert('Please enter a valid amount for payout.');
+                return;
+            }
+            if (amount > currentBalance) {
+                alert(`You cannot request more than your current balance (${formatCurrency(currentBalance)}).`);
+                return;
+            }
+            if (!bankName || !accountNumber) {
+                alert('Bank Name and Account Number are required.');
+                return;
+            }
+
+            if (!currentAgentId) {
+                alert("Agent not logged in. Cannot request payout.");
+                return;
+            }
+
+            try {
+                // Deduct amount from agent's balance
+                await updateAgentBalance(currentAgentId, -amount);
+
+                // Record the payout request transaction
+                await recordTransaction(
+                    currentAgentId,
+                    null,
+                    'payout_request',
+                    amount,
+                    'pending',
+                    `Payout to ${bankName} - Account: ${accountNumber}`
+                );
+
+                alert('Payout request submitted successfully! Your balance has been adjusted. Funds will be transferred to your account shortly.');
+                payoutModal.classList.add('hidden');
+                document.getElementById('payoutAmount').value = '';
+                document.getElementById('bankName').value = '';
+                document.getElementById('accountNumber').value = '';
+                
+                // Update dashboard and activities
+                updateDashboardStats();
+                fetchAndDisplayAgentActivities();
+                fetchAndDisplayPayoutTransactions();
+            } catch (error) {
+                console.error("Error submitting payout request:", error);
+                alert(`Failed to submit payout request: ${error.message}. Please try again.`);
+            }
+        });
+
+        // Tab Bar Logic
+        const tabButtons = document.querySelectorAll('.tab-button');
+
+        tabButtons.forEach(button => {
+            button.addEventListener('click', () => setActiveTab(button));
+        });
+
+        // Logout Functionality
+        const logoutButton = document.getElementById('logoutButton');
+        logoutButton.addEventListener('click', async () => {
+            try {
+                await auth.signOut();
+                sessionStorage.clear();
+                window.location.href = 'login.html';
+            } catch (error) {
+                console.error("Error during logout:", error);
+                alert("Logout failed. Please try again.");
+            }
+        });
+
+        // Password visibility toggle
+        document.getElementById('togglePassword').addEventListener('click', function () {
+            const passwordInput = document.getElementById('landlordPassword');
+            const icon = this;
+
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                icon.classList.replace('fa-eye-slash', 'fa-eye');
+            } else {
+                passwordInput.type = 'password';
+                icon.classList.replace('fa-eye', 'fa-eye-slash');
+            }
+        });
+    };
+
+    // Initialize the app when DOM is loaded
+    document.addEventListener('DOMContentLoaded', () => {
+        // Always use session storage as the primary source for agent ID
+        const sessionUserId = sessionStorage.getItem('userId');
+        const sessionRole = sessionStorage.getItem('role');
+        
+        if (sessionUserId && sessionRole === 'agent') {
+            // Set all global variables from session storage
+            currentAgentId = sessionUserId;
+            currentAgentName = sessionStorage.getItem('username');
+            currentAgentEmail = sessionStorage.getItem('email');
+            currentAgentPhoneNumber = sessionStorage.getItem('phoneNumber');
+            
+            console.log("Agent signed in from session:", currentAgentId);
+            
+            // Initialize dashboard functions
+            loadAgentProfileImage();
+            initializeDashboard();
+            displayAgentInfo();
+
+            // Activate the initial tab and fetch data
+            const initialActiveButton = document.querySelector('.tab-button.active');
+            if (initialActiveButton) {
+                setActiveTab(initialActiveButton);
+            } else {
+                const firstTabButton = document.querySelector('.tab-button');
+                if (firstTabButton) {
+                    setActiveTab(firstTabButton);
+                }
+            }
+        } else {
+            // No valid session - redirect to login
+            console.log("No valid agent session found. Redirecting to login.");
+            window.location.href = '../login.html';
+        }
+    });
+</script>
+</body>
+</html>

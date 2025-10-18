@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Buy Properties</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <script src="https://js.paystack.co/v1/inline.js"></script>
+  
+  <style>
+    .loader {
+      border-top-color: #3b82f6;
+    }
+    .property-card {
+      background: white;
+      border-radius: 0.75rem;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      transition: all 0.3s ease;
+      overflow: hidden;
+    }
+    .property-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+    }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <!-- Header -->
+ <div class="bg-white shadow-sm border-b">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between items-center py-4">
+        <div class="flex items-center">
+          <a href="index.html" class="flex items-center space-x-2 text-blue-600 font-bold text-xl">
+            <i class="fas fa-home"></i>
+            <span>Dnest</span>
+          </a>
+        </div>
+        <h1 class="text-2xl font-bold text-blue-600" id="username"></h1>
+      </div>
+    </div>
+  </div>
+
+  <!-- Properties Grid -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div id="propertiesList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <!-- Loading Spinner -->
+      <div id="loadingProperties" class="col-span-full flex justify-center items-center py-16">
+        <div class="text-center">
+          <div class="loader ease-linear rounded-full border-8 border-t-8 border-gray-200 h-16 w-16 animate-spin border-t-blue-500 mx-auto mb-4"></div>
+          <p class="text-gray-500">Loading properties...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- No Properties Message -->
+    <div id="noProperties" class="col-span-full text-center py-16 hidden">
+      <div class="max-w-md mx-auto">
+        <i class="fas fa-home text-gray-300 text-6xl mb-4"></i>
+        <h3 class="text-xl font-semibold text-gray-700 mb-2">No properties for sale</h3>
+        <p class="text-gray-500">There are no properties available for purchase at the moment.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Agent Details Modal -->
+  <div id="agentDetailsModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+    <div class="bg-white rounded-lg shadow-xl p-8 m-4 max-w-md w-full">
+      <button id="closeAgentDetailsModalButton" class="absolute top-4 right-4 text-gray-500 hover:text-gray-700 text-2xl font-bold">&times;</button>
+      <h3 class="text-2xl font-bold mb-6 text-gray-800">Contact Agent</h3>
+      <img id="agentImage" src="" alt="Agent Image" class="w-24 h-24 rounded-full object-cover mx-auto mb-4 border-2 border-gray-300">
+      <p id="agentName" class="text-xl font-semibold text-gray-800 mb-1"></p>
+      <p id="agentPhone" class="text-blue-600 text-lg font-medium mb-4"></p>
+      <p id="agentEmail" class="text-gray-600 mb-6"></p>
+      <div class="flex space-x-3">
+        <a id="callAgentButton" href="#" class="flex-1 bg-green-500 hover:bg-green-600 text-white font-semibold py-2 px-4 rounded-lg text-center">
+          <i class="fas fa-phone-alt mr-2"></i>Call
+        </a>
+        <a id="whatsappAgentButton" href="#" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-lg text-center">
+          <i class="fab fa-whatsapp mr-2"></i>WhatsApp
+        </a>
+      </div>
+      <button id="payInspectionButton" class="mt-4 w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-4 rounded-lg">
+        Pay Inspection Fee (N3,000)
+      </button>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <div class="bg-white border-t border-gray-200 p-0 flex justify-around items-center text-gray-500 text-xl shadow-lg fixed bottom-0 w-full">
+    <a href="index.html" class="flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600">
+      <i class="fas fa-home"></i>
+      <span class="text-xs mt-1">Home</span>
+    </a>
+    <a href="buy.html" class="flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600 text-blue-600">
+      <i class="fas fa-tag"></i>
+      <span class="text-xs mt-1">Buy</span>
+    </a>
+    <a href="rent.html" class="flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600">
+      <i class="fas fa-home"></i>
+      <span class="text-xs mt-1">Rent</span>
+    </a>
+    <a href="book.html" class="flex flex-col items-center justify-center pt-3 pb-2 px-2 flex-1 hover:text-blue-600">
+      <i class="fas fa-hotel"></i>
+      <span class="text-xs mt-1">Hotels</span>
+    </a>
+  </div>
+
+  <script src="js/core.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    // Buy Properties Specific JavaScript
+    const buyPropertiesManager = {
+      currentProperty: null,
+
+      fetchBuyProperties: async function() {
+        const propertiesListDiv = document.getElementById('propertiesList');
+        const loadingProperties = document.getElementById('loadingProperties');
+        const noProperties = document.getElementById('noProperties');
+
+        if (!propertiesListDiv) return;
+
+        propertiesListDiv.innerHTML = '';
+        if (loadingProperties) loadingProperties.classList.remove('hidden');
+        if (noProperties) noProperties.classList.add('hidden');
+
+        try {
+          const snapshot = await db.ref('properties').once('value');
+          const propertiesData = snapshot.val();
+
+          if (loadingProperties) loadingProperties.classList.add('hidden');
+
+          if (!propertiesData) {
+            if (noProperties) noProperties.classList.remove('hidden');
+            return;
+          }
+
+          const buyProperties = Object.entries(propertiesData)
+            .filter(([id, property]) => property.type === 'buy' && property.status === 'available')
+            .map(([id, property]) => ({ id, ...property }));
+
+          if (buyProperties.length === 0) {
+            if (noProperties) noProperties.classList.remove('hidden');
+            return;
+          }
+
+          buyProperties.forEach(property => {
+            const propertyCard = this.createPropertyCard(property);
+            propertiesListDiv.appendChild(propertyCard);
+          });
+
+          this.initEventListeners();
+        } catch (error) {
+          console.error("Error loading buy properties:", error);
+        }
+      },
+
+      createPropertyCard: function(property) {
+        const card = document.createElement('div');
+        card.className = 'property-card';
+        const imageList = Object.values(property.images || {});
+        const mainImage = imageList.length > 0 ? imageList[0] : 'img/default-property.jpg';
+
+        card.innerHTML = `
+          <div class="relative">
+            <img src="${mainImage}" alt="${property.title}" class="w-full h-48 object-cover">
+            <span class="absolute top-3 left-3 bg-red-500 text-white px-2 py-1 rounded-full text-sm">For Sale</span>
+          </div>
+          <div class="p-4">
+            <h3 class="text-lg font-semibold text-gray-800 mb-2">${property.title}</h3>
+            <p class="text-gray-600 text-sm mb-3">${property.description || 'No description available'}</p>
+            <p class="text-2xl font-bold text-green-600 mb-2">${utils.formatCurrency(property.price)}</p>
+            <p class="text-gray-500 text-sm mb-3 flex items-center">
+              <i class="fas fa-map-marker-alt mr-2"></i>${property.location}
+            </p>
+            ${property.bedrooms ? `<p class="text-gray-600 text-sm"><i class="fas fa-bed mr-2"></i>${property.bedrooms} Bedrooms</p>` : ''}
+            <button data-property-id="${property.id}" 
+                    class="view-agent-btn mt-4 w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg">
+              View Agent Details
+            </button>
+          </div>
+        `;
+
+        return card;
+      },
+
+      initEventListeners: function() {
+        document.querySelectorAll('.view-agent-btn').forEach(button => {
+          button.addEventListener('click', async (e) => {
+            const propertyId = e.target.dataset.propertyId;
+            await this.showAgentDetails(propertyId);
+          });
+        });
+
+        document.getElementById('closeAgentDetailsModalButton')?.addEventListener('click', () => {
+          document.getElementById('agentDetailsModal').classList.add('hidden');
+        });
+
+        document.getElementById('payInspectionButton')?.addEventListener('click', () => {
+          this.handleInspectionPayment();
+        });
+      },
+
+      showAgentDetails: async function(propertyId) {
+        try {
+          const propertySnapshot = await db.ref(`properties/${propertyId}`).once('value');
+          const property = propertySnapshot.val();
+          
+          if (!property) return;
+
+          this.currentProperty = { id: propertyId, ...property };
+
+          // Fetch agent details
+          const agentSnapshot = await db.ref(`users/${property.landlordId}`).once('value');
+          const agent = agentSnapshot.val();
+
+          if (agent) {
+            document.getElementById('agentName').textContent = agent.name || 'Agent';
+            document.getElementById('agentPhone').textContent = agent.phoneNumber || 'N/A';
+            document.getElementById('agentEmail').textContent = agent.email || 'N/A';
+            
+            // Set up contact buttons
+            const callButton = document.getElementById('callAgentButton');
+            const whatsappButton = document.getElementById('whatsappAgentButton');
+            
+            if (agent.phoneNumber) {
+              callButton.href = `tel:${agent.phoneNumber}`;
+              whatsappButton.href = `https://wa.me/${agent.phoneNumber.replace('+', '')}?text=Hello, I'm interested in the property: ${property.title}`;
+            }
+
+            document.getElementById('agentDetailsModal').classList.remove('hidden');
+          }
+        } catch (error) {
+          console.error("Error fetching agent details:", error);
+        }
+      },
+
+      handleInspectionPayment: function() {
+        if (!this.currentProperty) return;
+
+        // Implement payment logic here
+        const paymentData = {
+          amount: 3000,
+          propertyId: this.currentProperty.id,
+          propertyName: this.currentProperty.title,
+          type: 'inspection_fee'
+        };
+
+        // Use your existing payment integration
+        if (typeof paymentManager !== 'undefined') {
+          paymentManager.processPayment(paymentData);
+        } else {
+          alert('Payment system not available. Please contact the agent directly.');
+        }
+      }
+    };
+
+    // Initialize when page loads
+    document.addEventListener('DOMContentLoaded', () => {
+      if (typeof checkAuthState === 'function') {
+        checkAuthState().then(() => {
+          buyPropertiesManager.fetchBuyProperties();
+        });
+      } else {
+        buyPropertiesManager.fetchBuyProperties();
+      }
+    });
+  </script>
+</body>
+</html>

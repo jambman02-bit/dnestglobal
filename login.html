@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login | Dnest Property Management System</title>
+
+    <meta name="description" content="Login to your Dnest account to access our comprehensive property management system for landlords, tenants, clients, and agents." />
+    <meta name="keywords" content="property management, real estate, Dnest, login, sign in, landlord, tenant, agent, client" />
+    <meta name="author" content="Dnest Team" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://dnest-property-org.pages.dev/login.html" />
+    <meta property="og:title" content="Login | Dnest Property Management System" />
+    <meta property="og:description" content="Login to your Dnest account to access our comprehensive property management system." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://dnest-property-org.pages.dev/login.html" />
+    <meta property="og:image" content="https://dnest-property-org.pages.dev/img/breadcromb.jpg" />
+    <meta property="og:site_name" content="Dnest" />
+    <meta property="og:locale" content="en_US" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@yourtwitterhandle" />
+    <meta name="twitter:creator" content="@yourtwitterhandle" />
+    <meta name="twitter:title" content="Login | Dnest Property Management System" />
+    <meta name="twitter:description" content="Login to your Dnest account to access our comprehensive property management system." />
+    <meta name="twitter:image" content="https://dnest-property-org.pages.dev/img/breadcromb.jpg" />
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/framer-motion/dist/framer-motion.umd.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f2f5;
+        }
+        html, body {
+            background-color: #f0f2f5;
+        }
+        .loader {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid #ffffff;
+            border-radius: 50%;
+            width: 1.5em;
+            height: 1.5em;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            vertical-align: middle;
+            margin-right: 0.5em;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <div class="w-full bg-cover bg-center py-12" style="background-image: url('img/breadcromb.jpg');">
+        <div class="container mx-auto px-4">
+            <div class="flex justify-between items-center text-white">
+                <a href="index.html" class="flex items-center space-x-2 text-2xl sm:text-3xl font-extrabold tracking-wide uppercase text-white hover:text-blue-400 transition drop-shadow-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l9-9 9 9M4 10v10a1 1 0 001 1h5m4 0h5a1 1 0 001-1V10" />
+                    </svg>
+                    <span class="drop-shadow-md">
+                        <span class="text-green-400">D</span>nest
+                    </span>
+                </a>
+                <nav>
+                    <ol class="flex space-x-2">
+                        <li><a href="index.html" class="text-white hover:underline"><i class="fas fa-home mr-1"></i>Home</a></li>
+                        <li>/</li>
+                        <li><i class="fas fa-sign-in-alt mr-1"></i>Login</li>
+                    </ol>
+                </nav>
+            </div>
+        </div>
+    </div>
+
+    <div class="flex-grow flex items-center justify-center p-4 bg-gray-100">
+        <div class="w-full max-w-md bg-white rounded-lg shadow-xl p-8 space-y-6">
+            <div class="text-center mb-6">
+                <i class="fas fa-user-circle text-5xl text-blue-500 mb-2"></i>
+                <h1 class="text-2xl font-bold">Login</h1>
+                <p class="text-sm text-gray-600">Access to our dashboard</p>
+            </div>
+
+            <div id="logoutMessage" class="bg-green-100 text-green-800 p-3 rounded mb-4 text-center hidden">
+                You have been successfully logged out.
+            </div>
+
+            <form class="space-y-4" id="loginSubmitForm" method="post">
+                <div>
+                    <label for="login-email" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                    <div class="relative">
+                        <input
+                            id="login-email"
+                            name="email"
+                            type="email"
+                            placeholder="you@example.com"
+                            required
+                            class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                        <span class="absolute inset-y-0 left-3 flex items-center text-gray-400">
+                            <i data-feather="mail"></i>
+                        </span>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="login-password" class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                    <div class="relative">
+                        <input
+                            id="login-password"
+                            name="password"
+                            type="password"
+                            placeholder="Enter your password"
+                            required
+                            class="w-full pl-10 pr-10 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                        <span class="absolute inset-y-0 left-3 flex items-center text-gray-400">
+                            <i data-feather="lock"></i>
+                        </span>
+                        <span class="absolute inset-y-0 right-3 flex items-center text-gray-400 cursor-pointer" onclick="toggleLoginPassword()">
+                            <i id="loginEyeIcon" data-feather="eye"></i>
+                        </span>
+                    </div>
+                </div>
+
+                <button
+                    type="submit"
+                    id="loginBtn"
+                    class="w-full bg-blue-600 text-white py-2 px-4 rounded hover:bg-blue-700 transition duration-200"
+                    data-original-text='<i class="fas fa-sign-in-alt mr-1"></i>Sign In'
+                >
+                    <i class="fas fa-sign-in-alt mr-1"></i>Sign In
+                </button>
+<div class="text-center mt-4">
+    <a href="reset-password.html" class="text-blue-600 hover:text-blue-500 text-sm font-medium">
+        Forgot your password?
+    </a>
+</div>
+                <div class="text-center mt-4 text-sm">
+                    Don't have an account?
+                    <a href="register.html" class="text-blue-600 hover:underline">
+                        <i class="fas fa-user-plus mr-1"></i>Register here
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="messageModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-lg shadow-xl p-6 max-w-sm w-full mx-auto text-center space-y-4">
+            <h3 id="messageModalTitle" class="text-2xl font-bold text-gray-800"></h3>
+            <p id="messageModalContent" class="text-gray-700"></p>
+            <button id="closeMessageModal" class="w-full py-2 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition duration-200">
+                OK
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Firebase project configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyAXsq9svDEd56Ce5noPtIMDueLnyW6Zkxw",
+            authDomain: "dnest-realestate.firebaseapp.com",
+            databaseURL: "https://dnest-realestate-default-rtdb.firebaseio.com",
+            projectId: "dnest-realestate",
+            storageBucket: "dnest-realestate.firebasestorage.app",
+            messagingSenderId: "10019341610",
+            appId: "1:10019341610:web:3bb8ea2af06351db7b4a53"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const database = firebase.database();
+
+        // Initialize Feather icons
+        feather.replace();
+
+        // Get references to elements
+        const logoutMessageDiv = document.getElementById('logoutMessage');
+        const messageModal = document.getElementById('messageModal');
+        const messageModalTitle = document.getElementById('messageModalTitle');
+        const messageModalContent = document.getElementById('messageModalContent');
+        const closeMessageModalBtn = document.getElementById('closeMessageModal');
+        const loginBtn = document.getElementById('loginBtn');
+
+        /**
+         * Shows a loading spinner on the given button.
+         * @param {HTMLElement} button The button element to show the loader on.
+         * @param {string} loadingText The text to display next to the spinner.
+         */
+        function showLoader(button, loadingText) {
+            button.disabled = true;
+            if (!button.dataset.originalText) {
+                button.dataset.originalText = button.innerHTML;
+            }
+            button.innerHTML = `<span class="loader"></span> ${loadingText}`;
+            button.classList.add('flex', 'items-center', 'justify-center');
+        }
+
+        /**
+         * Hides the loading spinner and restores the original content of the button.
+         * @param {HTMLElement} button The button element to hide the loader from.
+         */
+        function hideLoader(button) {
+            button.disabled = false;
+            if (button.dataset.originalText) {
+                button.innerHTML = button.dataset.originalText;
+            }
+            button.classList.remove('flex', 'items-center', 'justify-center');
+        }
+
+        /**
+         * Shows the generic message modal.
+         * @param {string} title The title for the modal.
+         * @param {string} message The content message for the modal.
+         * @param {function} [onCloseCallback=null] Optional callback function to execute when the modal is closed.
+         */
+        function showMessageModal(title, message, onCloseCallback = null) {
+            messageModalTitle.textContent = title;
+            messageModalContent.innerHTML = message;
+            messageModal.classList.remove('hidden');
+            window._messageModalCallback = onCloseCallback;
+        }
+
+        /**
+         * Hides the generic message modal and executes the stored callback if any.
+         */
+        function hideMessageModal() {
+            messageModal.classList.add('hidden');
+            if (window._messageModalCallback) {
+                window._messageModalCallback();
+                window._messageModalCallback = null;
+            }
+        }
+
+        // Event listener for closing the generic message modal
+        closeMessageModalBtn.addEventListener('click', hideMessageModal);
+
+        // Toggle password visibility for Login form
+        function toggleLoginPassword() {
+            const passwordField = document.getElementById("login-password");
+            const eyeIcon = document.getElementById("loginEyeIcon");
+
+            if (passwordField.type === "password") {
+                passwordField.type = "text";
+                eyeIcon.dataset.feather = "eye-off";
+            } else {
+                passwordField.type = "password";
+                eyeIcon.dataset.feather = "eye";
+            }
+            feather.replace();
+        }
+
+        // Function to get a cleaner message from Firebase error
+        function getFirebaseErrorMessage(error) {
+            let message = 'An unknown error occurred. Please try again.';
+            if (error && error.message) {
+                message = error.message.replace(/^Firebase: Error \(auth\/[^)]+\)\.?\s*/, '').trim();
+                if (message === '') {
+                    message = 'An unexpected authentication error occurred.';
+                }
+            }
+            return message;
+        }
+
+        // Handle login form submission
+        document.getElementById('loginSubmitForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+
+            showLoader(loginBtn, 'Signing In...');
+
+            try {
+                const userCredential = await auth.signInWithEmailAndPassword(email, password);
+                const user = userCredential.user;
+                console.log('User logged in:', user);
+
+                // Fetch user data from Firebase Realtime Database
+                const userRef = database.ref('users/' + user.uid);
+                userRef.once('value', (snapshot) => {
+                    const userData = snapshot.val();
+                    let username = user.email;
+                    let role = 'client';
+                    let phoneNumber = '';
+
+                    if (userData) {
+                        username = userData.username || user.email;
+                        role = userData.role || 'client';
+                        phoneNumber = userData.phoneNumber || '';
+                    } else {
+                        console.warn('No user data found in Realtime Database for:', user.uid);
+                    }
+
+                    // Set userId, username, role, and phoneNumber into sessionStorage
+                    sessionStorage.setItem('userId', user.uid);
+                    sessionStorage.setItem('username', username);
+                    sessionStorage.setItem('email', email);
+                    sessionStorage.setItem('role', role);
+                    sessionStorage.setItem('phoneNumber', phoneNumber);
+                    console.log('Session data set:', { userId: user.uid, username, role, phoneNumber });
+
+                    // Redirect to dashboard or home page
+                    window.location.href = 'user-check.html';
+
+                }).catch(dbError => {
+                    console.error('Error fetching user data from DB:', dbError);
+                    // If DB fetch fails, still set basic session data and redirect
+                    sessionStorage.setItem('userId', user.uid);
+                    sessionStorage.setItem('useremail', user.email);
+                    sessionStorage.setItem('username', user.username);
+                    sessionStorage.setItem('role', 'unknown');
+                    sessionStorage.setItem('phoneNumber', '');
+                    window.location.href = 'user-check.html';
+                }).finally(() => {
+                    hideLoader(loginBtn);
+                });
+
+            } catch (error) {
+                console.error('Login error:', error);
+                let title = 'Login Failed';
+                let message = getFirebaseErrorMessage(error);
+
+                switch (error.code) {
+                    case 'auth/invalid-email':
+                        message = 'The email address is not valid. Please check and try again.';
+                        break;
+                    case 'auth/user-disabled':
+                        message = 'Your account has been disabled. Please contact support.';
+                        break;
+                    case 'auth/user-not-found':
+                        message = 'No account found with this email. Please register first.';
+                        break;
+                    case 'auth/too-many-requests':
+                        message = 'Invalid email or password. Please check your credentials.';
+                        break;
+                        case 'auth/operation-not-allowed':
+                        message = 'Email and Password sign-in is not enabled. Please contact support.';
+                        break;
+                    case'auth/invalid-login-credentials':
+                        message = 'Invalid email or password. Please check your credentials.';
+                        break;
+                    case 'auth/missing-email':
+                        message = 'Please enter your email address.';
+                        break;
+                        case 'auth/missing-password':
+                        message = 'Please enter your password.';
+                        break;
+                        case 'auth/internal-error':
+                        message = 'An internal error occurred. Please try again later.';
+                        break;
+                        
+                    case 'auth/wrong-password':
+                        message = 'Invalid email or password. Please check your credentials.';
+                        break;
+                    case 'auth/network-request-failed':
+                        message = 'A network error occurred. Please check your internet connection.';
+                        break;
+                }
+                showMessageModal(title, message);
+                hideLoader(loginBtn);
+            }
+        });
+
+        // Check for logout message in session storage on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            if (sessionStorage.getItem('logoutMessage')) {
+                logoutMessageDiv.textContent = sessionStorage.getItem('logoutMessage');
+                logoutMessageDiv.classList.remove('hidden');
+                sessionStorage.removeItem('logoutMessage');
+            }
+        });
+    </script>
+   
+</body>
+</html>
